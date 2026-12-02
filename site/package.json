@@ -23,7 +23,7 @@
     "sharp": "^0.35.5"
   },
   "overrides": {
-    "mermaid": "^11.16.1",
+    "mermaid": "^12.4.1",
     "devalue": "^5.9.4"
   }
 }
