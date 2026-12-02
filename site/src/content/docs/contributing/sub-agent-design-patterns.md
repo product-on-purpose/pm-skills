@@ -126,13 +126,13 @@ sequenceDiagram
     Conductor->>Conductor: G0 sub-checks
     Conductor->>Auditor: chain at G0 (Agent tool)
     Auditor->>Conductor: layered output (findings + Status YAML)
-    Conductor->>Conductor: parse Status YAML; advance if p0_count==0
-    Conductor->>User: G0 PASS; proceed?
+    Conductor->>Conductor: parse Status YAML, advance if p0_count==0
+    Conductor->>User: G0 PASS, proceed?
     User->>Conductor: yes
     Conductor->>Conductor: G1, G2 prep
     Conductor->>Curator: chain at G2
     Curator->>Conductor: layered draft + Status YAML
-    Conductor->>User: G2 PASS (apply draft); proceed to G2.5?
+    Conductor->>User: G2 PASS (apply draft), proceed to G2.5?
     User->>Conductor: yes
     Conductor->>Auditor: re-chain at G2.5 (re-verify new HEAD)
     Auditor->>Conductor: layered output
