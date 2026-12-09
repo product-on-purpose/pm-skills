@@ -149,9 +149,9 @@
 //   rather than emitting a blank cell.
 //
 // The release-please --about string (REQ-Z1.7) is implemented below (renderAboutString,
-// WS-6 addendum 2026-08-09): the post-tag About-sync step in release-please.yml PATCHes
-// the repo description with it on release_created, and runbook Section 10.5.1's manual
-// path uses the same string. --about prints ONLY the string; stdout is the interface.
+// WS-6 addendum 2026-08-09). The maintainer syncs the repo description with it by hand
+// at G4; the automated release-please step was removed in v2.36.0 (issue #267) because
+// its token cannot update repository metadata. --about prints ONLY the string; stdout is the interface.
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -414,8 +414,8 @@ export function evalMarketplacePin(rawText, version) {
 // ---- GitHub About string (REQ-Z1.7; WS-6 addendum, issue #136) -----------------------
 
 /** The GitHub repo About description, derived from the catalog - the string the
- *  post-tag About-sync step in release-please.yml PATCHes onto the repo on
- *  release_created (REQ-Z1.7), superseding R-02's one-time manual fix. Reproduces the
+ *  maintainer pastes onto the repo at G4 (REQ-Z1.7; the automated release-please
+ *  step was removed in v2.36.0, issue #267), superseding R-02's one-time manual fix. Reproduces the
  *  live About wording verbatim with every count interpolated (the
  *  renderManifestHeadline convention); the sample count and license are authored
  *  literals, so changing them is a deliberate release edit here. Single line, no
