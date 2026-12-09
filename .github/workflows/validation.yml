@@ -499,6 +499,59 @@ jobs:
           node --test scripts/check-memory-contracts.test.mjs
           node scripts/check-memory-contracts.mjs
 
+      - name: Check output schemas are well-formed (ADVISORY; M-40 artifact schemas)
+        # M-40 / issue #258 (spec X-02). Each skill that declares metadata.output_schema ships a
+        # JSON Schema in references/. This checks the schema FILES: well-formed JSON, 2020-12
+        # dialect, strict-compilable, a MAJOR.MINOR.PATCH schema_version (REQ-8), and a
+        # declaration that matches the file. It does not check artifacts (that is pm-lint).
+        #
+        # ADVISORY per OQ-2 (adopted 2026-12-08) and the M-30 ladder. Promote to enforcing
+        # once a fourth skill family adopts a schema, the spec's proof that the convention
+        # generalizes (three families ship at v1). Pure Node plus ajv (root dep, npm ci above);
+        # runs on both OS legs.
+        if: always()
+        continue-on-error: true
+        run: |
+          node --test scripts/check-schema-validity.test.mjs
+          node scripts/check-schema-validity.mjs
+
+      - name: Check output schemas match their templates (ADVISORY; M-40 schema currency)
+        # OQ-3 = A (adopted 2026-12-08): a TEMPLATE.md section change must land with its schema
+        # change. A PR-diff check runs only on pull_request events, needs a base ref, and fires on
+        # wording-only template edits, so this compares content instead: every required schema
+        # section must still be a template H2, and every template H2 must be a section the schema
+        # knows. Advisory until the validity check above promotes; both promote together.
+        if: always()
+        continue-on-error: true
+        run: node scripts/check-schema-validity.mjs --currency
+
+      - name: pm-lint unit tests and fixtures (ADVISORY; M-40)
+        # A valid and a deliberately broken PRD fixture plus the regression cases. Advisory per
+        # OQ-2; the same file also runs in the enforcing npm test step, where it reads no live
+        # library file. Promote the live-library steps below with the schema checks, after one
+        # cycle with no false fires.
+        if: always()
+        continue-on-error: true
+        run: node --test scripts/pm-lint.test.mjs
+
+      - name: pm-lint library samples, deliver-prd (ADVISORY; M-40, REQ-7)
+        # One step per family so one family's result never hides another's. The output prints the
+        # all-samples count (information only) and the REQ-7 floor (at least one conforming
+        # sample) on separate lines; only the floor sets the exit status.
+        if: always()
+        continue-on-error: true
+        run: node scripts/pm-lint.mjs --skill=deliver-prd --samples
+
+      - name: pm-lint library samples, foundation-okr-writer (ADVISORY; M-40, REQ-7)
+        if: always()
+        continue-on-error: true
+        run: node scripts/pm-lint.mjs --skill=foundation-okr-writer --samples
+
+      - name: pm-lint library samples, measure-experiment-design (ADVISORY; M-40, REQ-7)
+        if: always()
+        continue-on-error: true
+        run: node scripts/pm-lint.mjs --skill=measure-experiment-design --samples
+
       - name: Check validator-inventory parity (enforcing; bash/pwsh/CI vs manifest)
         # The release gate has three hand-maintained SHELL-validator inventories:
         # pre-tag-validate.sh, pre-tag-validate.ps1, and this workflow. They drifted

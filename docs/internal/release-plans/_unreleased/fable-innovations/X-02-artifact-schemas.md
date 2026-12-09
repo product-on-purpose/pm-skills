@@ -10,7 +10,7 @@
 > pencil them (X-07, X-09, X-10); M-40 is the next free number after that band, per the WS-1 F-54
 > precedent of honoring penciled candidates as reservations.
 
-**Status:** FILED 2026-08-08 (tracking issue [#258](https://github.com/product-on-purpose/pm-skills/issues/258) as M-40, per v2.32.0 decision D4 = B; build not scheduled; still not committed scope)
+**Status:** BUILT through phase 4 on branch `feat/m40-artifact-schemas`, 2026-12-08 (tracking issue [#258](https://github.com/product-on-purpose/pm-skills/issues/258) as M-40). Phase 5 (opening the upstream proposal) is the maintainer's decision and is not started. Earlier status: FILED 2026-08-08 per v2.32.0 decision D4 = B.
 **Owner:** Maintainers
 **Created:** 2026-07-03
 **Provenance:** the 2026-07-04 deep audit (maintainer-local, gitignored), section 6b/6c, bet X-2 (machine-readable artifact contracts)
@@ -121,6 +121,8 @@ Not a runtime type system for LLM generation; the model still writes prose, the 
 
 Phase 2 is the priority phase for sequencing: it is the one WS-Z8 (v2.31.0, staged) is waiting on, so if the maintainer wants that workstream to land on schedule, Phase 2 cannot slip behind Phases 3 and 4, which can proceed in parallel or after.
 
+**Build note (2026-12-08): the eval-lane signal is not built in v1.** The "schema-valid" gate described next is the second half of REQ-4. v1 ships only the standalone half: a user or CI job runs `pm-lint` on a saved file. The eval harness does not yet pass generated drafts to `pm-lint`, because that needs an opt-in post-generation hook in `scripts/output-eval.workflow.mjs` and a place to record the schema version, result and diagnostics beside each evaluated draft. Neither is in the phase 1 to 4 scope. Until it is built, no output-eval report carries a schema-valid result.
+
 Test and eval strategy: unit tests for `pm-lint` run against fixture artifacts, one valid, one deliberately broken, and are CI-blocking. An output-eval scenario in the M-33 lane gains an optional fourth validity gate, "schema-valid," for the three covered families, recorded as informational, not a hard release blocker, mirroring how the discrimination and agreement gates already behave.
 
 Dependency note: this bet has no blocking dependency on v2.30.0 or v2.31.0 and can start independently. The dependency runs the other direction: WS-Z8 depends on this bet's Phase 2 output.
@@ -133,13 +135,15 @@ At PARKED status: none. At promotion, the delta is additive only: three new `ref
 
 | ID | Question | Recommendation | Status |
 |---|---|---|---|
-| OQ-1 | Schema strictness | B, lenient at v1 | OPEN |
-| OQ-2 | Where `pm-lint` sits in the release gate | A, advisory in the eval lane | OPEN |
-| OQ-3 | Schema currency when `TEMPLATE.md` changes | A, same-PR update required | OPEN |
+| OQ-1 | Schema strictness | B, lenient at v1 | ADOPTED 2026-12-08: B |
+| OQ-2 | Where `pm-lint` sits in the release gate | B, advisory (the original table row said A; the prose below always recommended B) | ADOPTED 2026-12-08: advisory step in `validation.yml` |
+| OQ-3 | Schema currency when `TEMPLATE.md` changes | A, same-PR update required | ADOPTED 2026-12-08: A, implemented as a content-consistency check (see the OQ-3 note) |
 
 **OQ-1 (schema strictness).** A) strict: reject any artifact missing any declared field. B) lenient: check only the required top-level sections, allow free-form subsections. **Recommend B** for v1: the point is to support the skill's prose-first nature, not fight it; tighten later, family by family, once the convention has proven itself.
 
-**OQ-2 (release-gate placement).** A) `pm-lint` becomes a full pre-tag validator like any other, blocking. B) it stays an advisory step in the eval lane only. **Recommend B** initially: forcing all roughly 230 existing library samples to pass schema validation on day one risks a big-bang failure across the whole corpus; ramp family by family as REQ-4 already implies.
+**OQ-2 (release-gate placement).** A) `pm-lint` becomes a full pre-tag validator like any other, blocking. B) it stays an advisory step in the eval lane only. **Recommend B** initially: forcing all 203 existing library samples (the count `scripts/check-sample-counts.mjs` reports at 2026-12-08) to pass schema validation on day one risks a big-bang failure across the whole corpus; ramp family by family as REQ-4 already implies.
+
+**Build ruling (2026-12-08).** Phases 1 to 4 were built under issue [#258](https://github.com/product-on-purpose/pm-skills/issues/258). OQ-1 = B and OQ-2 = advisory were adopted as recommended. For OQ-2, both new checks run as advisory steps in `.github/workflows/validation.yml`, each with a dated rationale and a promotion condition. For OQ-3 the adopted form is A, but the file-touch correlation is replaced by a content check: `node scripts/check-schema-validity.mjs --currency` fails when a template H2 is unknown to the schema or a required schema section is missing from the template. A PR-diff check runs only on `pull_request` events, needs a base ref, and fires on wording-only template edits. The content check catches name and order drift on every run: a section the schema declares that the template lost, a template section the schema does not know, and a different required-section order. It does not see wording or subsection changes, so it is narrower than a same-PR file-touch rule.
 
 **OQ-3 (schema currency).** A skill's `TEMPLATE.md` can gain a MINOR section after its schema already shipped. A) require the schema update to land in the SAME pull request as the template change, enforced by a lightweight file-touch correlation check (a CI step that flags a `TEMPLATE.md` diff with no matching `output.schema.json` diff in the same PR). B) allow the schema to lag; `check-schema-validity.mjs` only checks the schema file's own well-formedness, never its currency against the template. **Recommend A**: a stale schema is worse than no schema, because it silently validates artifacts against a contract the skill has already moved past.
 

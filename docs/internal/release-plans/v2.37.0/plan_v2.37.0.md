@@ -43,6 +43,19 @@ The R1 re-test below predates the measurement hold. The best-in-class ruling of 
 | AUD-3 | **Eight `../docs/concepts/` and `../docs/guides/` links in `_workflows/*.md` sources target paths that no longer exist** | v2.35.0 G0 auditor pass | `scripts/gen-site.mjs` rewrites them, so the published site resolves them |
 | F1-text | **Plain-text docs paths in the release ZIP** | v2.36.0 F1 build | `agents/*.md` and a few sample and command files name `site/src/content/docs/...` as plain text, not as links, so the v2.36.0 rewrite leaves them. They do not resolve inside an unzipped release |
 
+## G. Moved out of v2.36.0 by the review rulings of 2026-12-09
+
+| # | Item | Notes |
+|---|---|---|
+| G1 | [#224](https://github.com/product-on-purpose/pm-skills/issues/224) typed handoff envelope (R-23, WS-Z8) | Write a short spec and rule the `## Handoff` block's shape first. Its trigger, a shipped schema family, is met once v2.36.0 ships M-40 |
+| G2 | [#268](https://github.com/product-on-purpose/pm-skills/issues/268) hook-reader fix | Make `hooks/lib` read only the root mapping's keys. The attempted v2.36.0 fix regressed three cases that must become tests first: an indented opt-in above a top-level false, a uniformly indented root, and a `guardrail_checks:` list on the next line |
+| G3 | #268 reference writer and item 3 | A writer with an interleaved-writer test, and a ledger-grade `derived_from` guarantee. The v2.36.0 attempt surfaced ACL masks, symlinked ledgers, non-UTF-8 bodies, merge keys and temp-file exposure as cases a writer must handle |
+| G4 | M-40 eval-lane schema signal | REQ-4's second half: run `pm-lint` on generated eval drafts and record the result |
+| G5 | ZIP verifier route inventory | The verifier bundled in the ZIP checks routes against `scripts/route-manifest.txt` plus a content fallback that needs the site source, so it can disagree with CI. Ship the route inventory the release was verified against. `route-manifest.txt` also lacks the v2.32 to v2.35 release pages |
+| G6 | ZIP absent-target exemption scope | The check skips all of `library/skill-output-samples/` and skill `EXAMPLE.md` and `TEMPLATE.md` files. Narrow it to illustrative destinations, so catalog entries and companion files are checked |
+| G7 | `agents/pm-skill-auditor.md` | Line 43 tells users to run `scripts/pre-tag-validate.sh`, which works only in a checkout, not in an unzipped release |
+| G8 | `pm-lint` Markdown parser | Replace the line-based scanner in `scripts/pm-lint.mjs` with micromark or remark. Five review rounds on hand patches did not converge. The cases listed as known limits in `docs/internal/output-schema-convention.md` become the first tests |
+
 ## C. Open from earlier cycles
 
 | Item | State |
