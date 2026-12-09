@@ -8,6 +8,14 @@ export function splitFrontmatter(fileText) {
   return m ? m[1].trim() : '';
 }
 
+/** Like splitFrontmatter but WITHOUT trimming, so the root mapping's indentation
+ *  survives. Trimming strips the indent of the first key only, which makes a uniformly
+ *  indented root look like one top-level key followed by nested ones. */
+export function extractFrontmatter(fileText) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fileText);
+  return m ? m[1] : '';
+}
+
 /** Strip a trailing YAML comment from a raw scalar value, quote- and list-aware.
  *
  *  YAML opens a comment at a `#` that begins the value or is preceded by
@@ -74,13 +82,23 @@ export function getField(frontmatter, key) {
   return v;
 }
 
-/** Keep only the lines that start at column 0, so a key nested inside an extension
- *  mapping (`ext:` then an indented `memory_auto_append: true`) cannot be mistaken for
- *  the top-level key of the same name. getField matches an indented key by design,
- *  which is wrong for a file where the top-level key is an opt-in switch. Pass the
- *  result to getField or getList. */
+/** Keep only the root mapping's own lines, dedented, so a key nested inside an extension
+ *  mapping (`ext:` then a deeper `memory_auto_append: true`) cannot be mistaken for the
+ *  root key of the same name. getField matches an indented key by design, which is
+ *  wrong for a file where the root key is an opt-in switch. The root indentation is the
+ *  indent of the first content line, so a uniformly indented root (valid YAML) still
+ *  reads. Pass an UNTRIMMED frontmatter (extractFrontmatter) and feed the result to
+ *  getField or getList. */
 export function topLevelOnly(frontmatter) {
-  return frontmatter.split(/\r?\n/).filter((l) => l !== '' && !/^\s/.test(l)).join('\n');
+  const lines = frontmatter.split(/\r?\n/);
+  const first = lines.find((l) => l.trim() !== '' && !/^\s*#/.test(l));
+  if (first === undefined) return '';
+  const root = /^ */.exec(first)[0].length;
+  const prefix = ' '.repeat(root);
+  return lines
+    .filter((l) => l.startsWith(prefix) && l.length > root && !/^\s/.test(l.slice(root)))
+    .map((l) => l.slice(root))
+    .join('\n');
 }
 
 /** Read an inline array field `key: [a, b]`. [] if absent or not an array.

@@ -159,6 +159,22 @@ test('an indented memory_auto_append inside an extension mapping is not the opt-
   for (const r of [nestedTrueTopFalse, nestedTrueAbsent, topTrue]) rmSync(r, { recursive: true, force: true });
 });
 
+test('a uniformly indented root mapping still reads every key, opt-in first or later', () => {
+  const later = projectWith('---\n  schema: 1\n  guardrails: true\n  phase_router: off\n  ext:\n    memory_auto_append: false\n  memory_auto_append: true\n---\n');
+  const cfgLater = readLocalConfig(later);
+  assert.equal(isAutoAppendEnabled(cfgLater), true);
+  assert.equal(isGuardrailEnabled(cfgLater), true);
+  assert.equal(isPhaseRouterEnabled(cfgLater), false);
+  const first = projectWith('---\n  memory_auto_append: true\n  guardrails: true\n  phase_router: off\n---\n');
+  const cfgFirst = readLocalConfig(first);
+  assert.equal(isAutoAppendEnabled(cfgFirst), true);
+  assert.equal(isGuardrailEnabled(cfgFirst), true);
+  assert.equal(isPhaseRouterEnabled(cfgFirst), false);
+  const nestedOnly = projectWith('---\n  schema: 1\n  ext:\n    memory_auto_append: true\n---\n');
+  assert.equal(isAutoAppendEnabled(readLocalConfig(nestedOnly)), false);
+  for (const r of [later, first, nestedOnly]) rmSync(r, { recursive: true, force: true });
+});
+
 // --- The published example must actually work -------------------------------
 // This reads the real documentation file rather than a copy of it. The v2.32.0
 // adversarial review found that the shipped example carried inline YAML comments

@@ -1,13 +1,22 @@
 // hooks/lib/local-config.mjs - read .claude/pm-skills.local.md. Never throws.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { splitFrontmatter, getField, getList, topLevelOnly } from './frontmatter.mjs';
+import { extractFrontmatter, getField, getList, topLevelOnly } from './frontmatter.mjs';
 
 export function readLocalConfig(projectRoot) {
   try {
-    const text = readFileSync(join(projectRoot, '.claude', 'pm-skills.local.md'), 'utf8');
-    // Top-level keys only: an indented key of the same name belongs to an extension.
-    const fm = topLevelOnly(splitFrontmatter(text));
+    return parseLocalConfig(readFileSync(join(projectRoot, '.claude', 'pm-skills.local.md'), 'utf8'));
+  } catch {
+    return {}; // absent or unreadable -> fail open
+  }
+}
+
+/** Text-to-config, shared by the installed hook and scripts/check-memory-state.mjs so the
+ *  validator judges exactly what the hook will read. Never throws. */
+export function parseLocalConfig(text) {
+  try {
+    // Root-mapping keys only: a deeper key of the same name belongs to an extension.
+    const fm = topLevelOnly(extractFrontmatter(text));
     if (!fm) return {};
     const cfg = {};
     const guardrails = getField(fm, 'guardrails');
