@@ -11,14 +11,14 @@ context: SaaS productivity app focusing on user retention improvement
 ## Desired Outcome
 
 **Outcome Statement:** Increase 30-day user retention rate
-**Current State:** 40% of new users return after 30 days
+**Current State:** 40% of new users return after 30 days [fictional]
 **Target State:** 55% of new users return after 30 days
 **Timeframe:** Q2 2026
 **Owner:** Maya Johnson, Product Manager
 
 ### Why This Outcome Matters
 
-User retention is our primary growth lever. Our acquisition costs are high ($45 CAC), so improving retention directly impacts unit economics. Users who make it past 30 days have 85% likelihood of converting to paid, making early retention critical to revenue growth. Leadership has identified this as our #1 product priority for the quarter.
+User retention is our primary growth lever. Our acquisition costs are high ($45 CAC) [fictional], so improving retention directly impacts unit economics. Users who make it past 30 days have 85% likelihood of converting to paid [fictional], making early retention critical to revenue growth. Leadership has identified this as our #1 product priority for the quarter. [fictional]
 
 ---
 
@@ -26,7 +26,7 @@ User retention is our primary growth lever. Our acquisition costs are high ($45 
 
 ```
                         [OUTCOME]
-            Increase 30-day retention 40% → 55%
+            Increase 30-day retention 40% [fictional] → 55%
                            |
         ┌──────────────────┼──────────────────┐
         |                  |                  |
@@ -47,17 +47,17 @@ Survey]  A/B]      Usage]   Prototype]
 
 ## Opportunity Branches
 
-### Opportunity 1: Users don't understand the product's value in their first session
+### Opportunity 1: Users don't understand the product's value in their first session [fictional]
 
 **Description:** New users sign up but don't experience an "aha moment" in their first session. They leave without understanding what the product can do for them.
 **Impact Potential:** High
 **Confidence:** High
 
 **Evidence:**
-- User Research (P3): "I signed up but wasn't sure what I was supposed to do first. I just clicked around."
-- Data: 65% of churned users never completed their first task
-- Support Tickets: "How do I get started?" is #2 most common question
-- User Research (P7): "The product looks powerful but I didn't have time to figure it out."
+- User Research (P3): "I signed up but wasn't sure what I was supposed to do first. I just clicked around." [fictional]
+- Data: 65% of churned users never completed their first task [fictional]
+- Support Tickets: "How do I get started?" is #2 most common question [fictional]
+- User Research (P7): "The product looks powerful but I didn't have time to figure it out." [fictional]
 
 #### Solutions
 
@@ -81,17 +81,17 @@ Survey]  A/B]      Usage]   Prototype]
 
 ---
 
-### Opportunity 2: Users can't find the features they need when they need them
+### Opportunity 2: Users can't find the features they need when they need them [fictional]
 
 **Description:** Users come back with intent but can't locate features, get frustrated, and leave. The product has grown complex and discovery is poor.
 **Impact Potential:** Medium
 **Confidence:** Medium
 
 **Evidence:**
-- User Research (P2): "I know you have time tracking somewhere but I spent 10 minutes looking for it."
-- Data: Search usage is low (8% of sessions) despite 50+ features
-- Heatmaps: Users click on navigation items seemingly at random
-- Support Tickets: "Where is X?" tickets increased 40% after last feature release
+- User Research (P2): "I know you have time tracking somewhere but I spent 10 minutes looking for it." [fictional]
+- Data: Search usage is low (8% of sessions) [fictional] despite 50+ features [fictional]
+- Heatmaps: Users click on navigation items seemingly at random [fictional]
+- Support Tickets: "Where is X?" tickets increased 40% after last feature release [fictional]
 
 #### Solutions
 
@@ -115,17 +115,17 @@ Survey]  A/B]      Usage]   Prototype]
 
 ---
 
-### Opportunity 3: Users forget to come back.nothing prompts their return
+### Opportunity 3: Users forget to come back.nothing prompts their return [fictional]
 
 **Description:** Users have initial intent but without habits formed or external triggers, they simply forget the product exists until they need it again (if ever).
 **Impact Potential:** High
 **Confidence:** High
 
 **Evidence:**
-- Data: 70% of churned users never returned after day 3
-- User Research (P5): "It's a good product, I just forgot about it. I have a lot going on."
-- Cohort Analysis: Users who engage within 72 hours have 3x retention
-- Benchmark: Competitors send 4-5 emails in first week; we send 1
+- Data: 70% of churned users never returned after day 3 [fictional]
+- User Research (P5): "It's a good product, I just forgot about it. I have a lot going on." [fictional]
+- Cohort Analysis: Users who engage within 72 hours have 3x retention [fictional]
+- Benchmark: Competitors send 4-5 emails in first week [fictional]; we send 1 [fictional]
 
 **Evidence:**
 
@@ -141,7 +141,7 @@ Survey]  A/B]      Usage]   Prototype]
 - Description: Smart push notifications for task deadlines, team activity, and usage prompts
 - Effort: M
 - Riskiest Assumption: Users have mobile app installed and notifications enabled
-- Assumption Test: Check current mobile app install rate (currently 23%); if low, this opportunity is capped
+- Assumption Test: Check current mobile app install rate (currently 23% [fictional]); if low, this opportunity is capped
 
 **Solution 3C: Weekly Digest Email**
 - Description: A personalized weekly summary showing what happened in their workspace and what needs attention
@@ -155,7 +155,7 @@ Survey]  A/B]      Usage]   Prototype]
 
 ### Current Focus
 
-**Priority Opportunity:** Opportunity 1 - Users don't understand value in first session
+**Priority Opportunity:** Opportunity 1 - Users don't understand value in first session [fictional]
 **Priority Solution:** Solution 1A - Interactive Onboarding Wizard
 **Rationale:** Highest confidence (strong evidence), addresses earliest stage of user journey (biggest impact window), medium effort (achievable this quarter). If users never understand value, no amount of re-engagement will save them.
 

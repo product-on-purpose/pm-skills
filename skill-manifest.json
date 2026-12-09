@@ -90,7 +90,7 @@
     {
       "name": "deliver-acceptance-criteria",
       "description": "Generates structured Given/When/Then acceptance criteria for a user story or feature slice, covering the happy path, key failure scenarios, and non-functional expectations in testable form. Use when turning requirements into verifiable scenarios for engineering handoff and QA sign-off. For a dedicated catalog of boundary conditions, error states, and recovery paths across a feature, use deliver-edge-cases; to write the stories themselves, use deliver-user-stories.",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "group": "phase",
       "phase": "deliver",
       "family": null,
@@ -135,7 +135,7 @@
     {
       "name": "deliver-prd",
       "description": "Creates a comprehensive Product Requirements Document that aligns stakeholders on what to build, why, and how success will be measured. Use when specifying features, epics, or product initiatives for engineering handoff.",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "group": "phase",
       "phase": "deliver",
       "family": null,
@@ -585,7 +585,7 @@
     {
       "name": "measure-instrumentation-spec",
       "description": "Specifies what analytics events to track, when they fire, and what properties to include, as a contract between product and engineering that prevents undertracked features. Use before engineering builds a feature or when auditing existing tracking for gaps. For the dashboard built on top of these events, use measure-dashboard-requirements instead.",
-      "version": "3.0.0",
+      "version": "3.0.1",
       "group": "phase",
       "phase": "measure",
       "family": null,
@@ -898,7 +898,7 @@
     {
       "name": "utility-pm-release-conductor",
       "description": "Walk the guided 6-gate release runbook (G0 readiness, G1 adversarial review, G2 version bump and CHANGELOG, G2.5 commit and re-verify, G3 tag and push, G4 post-tag hygiene) via the pm-release-conductor sub-agent. Refuses gate bypasses and tags only the re-verified SHA. Use when cutting a pm-skills release.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "group": "utility",
       "phase": null,
       "family": null,
@@ -926,7 +926,7 @@
     {
       "name": "utility-pm-skill-builder",
       "description": "Guides contributors from a PM skill idea to a complete Skill Implementation Packet aligned with pm-skills conventions. Runs gap analysis, validates through a Why Gate, classifies by type and phase, generates draft files, and writes to a staging area for review before promotion.",
-      "version": "1.2.0",
+      "version": "2.0.0",
       "group": "utility",
       "phase": null,
       "family": null,
@@ -941,7 +941,7 @@
     {
       "name": "utility-pm-skill-iterate",
       "description": "Applies targeted improvements to an existing pm-skills skill based on feedback, validation reports, or convention changes. Reads current files, previews proposed changes, writes on confirmation, and suggests a version bump. Use when improving a skill after validation or feedback.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "group": "utility",
       "phase": null,
       "family": null,

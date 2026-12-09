@@ -62,7 +62,7 @@ This is a post-tag incident. The tag exists but the release artifact has a P0 is
 
 **Cannot emit "Release complete" until one of:**
 - Maintainer resolves the P0 (typically via fast patch ship)
-- Maintainer explicitly logs the P0 as a known regression carried to v{next-patch} in the new cycle stub
+- Maintainer explicitly logs the P0 as a known regression carried to v{next-patch} in the new cycle stub (not available for a delivery P0, which closes only when `check-delivery-pin.mjs` exits 0)
 ````
 
 ## Final Output (Dry-Run)
@@ -86,5 +86,5 @@ If integrating with external tooling (e.g., a CI workflow that consumes the cond
 ## Reference Files
 
 - Canonical sub-agent: [`agents/pm-release-conductor.md`](../../../agents/pm-release-conductor.md)
-- Canonical runbook: [`docs/contributing/release-runbook.md`](../../../docs/contributing/release-runbook.md)
+- Canonical runbook: [`site/src/content/docs/contributing/release-runbook.md`](../../../site/src/content/docs/contributing/release-runbook.md)
 - Worked example: `EXAMPLE.md`

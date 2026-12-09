@@ -75,9 +75,9 @@ flowchart LR
     DS4 --> DS5[Friday: Test + Score]
     DS5 --> DEC{Decider's call}
     DEC -->|Build| PRD[deliver-prd]
-    DEC -->|Iterate| EXP[/measure-experiment-design]
-    DEC -->|Pivot| PIV[/iterate-pivot-decision]
-    DEC -->|Stop| LL[/iterate-lessons-log]
+    DEC -->|Iterate| EXP["/measure-experiment-design"]
+    DEC -->|Pivot| PIV["/iterate-pivot-decision"]
+    DEC -->|Stop| LL["/iterate-lessons-log"]
 ```
 
 End-to-end workflow file: [`_workflows/foundation-to-design.md`](../../_workflows/foundation-to-design.md). The 12-row slot-mapping table and 3-question go/no-go checkpoint in that workflow do the work a bridge skill would have done.

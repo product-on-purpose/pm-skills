@@ -14,9 +14,9 @@ Resolved from user input: `utility-pm-skill-iterate deliver-prd`
 ## Step 2: Read Current Skill Files
 
 Read and recorded:
-- `skills/deliver-prd/SKILL.md` (72 lines)
-- `skills/deliver-prd/references/TEMPLATE.md` (10 sections)
-- `skills/deliver-prd/references/EXAMPLE.md` (212 lines)
+- `skills/deliver-prd/SKILL.md` (72 lines [fictional])
+- `skills/deliver-prd/references/TEMPLATE.md` (10 sections [fictional])
+- `skills/deliver-prd/references/EXAMPLE.md` (212 lines [fictional])
 - `HISTORY.md` does not exist
 
 ## Step 3: Normalize Input into Intended Changes
@@ -101,10 +101,10 @@ Version updated: `2.0.0` -> `2.0.1` in SKILL.md frontmatter.
 
 ## Step 7: Offer HISTORY.md Update
 
-HISTORY.md does not exist. This is the skill's second version (2.0.0 -> 2.0.1).
+HISTORY.md does not exist, and the skill is at 1.0.0 or later (2.0.0, bumping
+to 2.0.1), so the file is missing.
 
-"This is the second version of this skill. Would you like me to create
-HISTORY.md with entries for both versions? [yes / no]"
+"This skill has no HISTORY.md. Would you like me to create it? [yes / no]"
 
 User: yes
 
@@ -122,12 +122,12 @@ Created `skills/deliver-prd/HISTORY.md`:
 
 Release: TBD.
 
-Expanded the Output Format section to explicitly enumerate all 10 template
+Expanded the Output Format section to explicitly enumerate all 10 [fictional] template
 sections instead of a generic "use the template" reference. No new
 requirements -- existing compliant output remains valid.
 
 ### Changes
-- Output Format section now lists all 10 TEMPLATE.md sections by name
+- Output Format section now lists all 10 [fictional] TEMPLATE.md sections by name
 - Clarifies which sections are required in the output
 
 ## 2.0.0 (2026-01-26)
@@ -178,8 +178,9 @@ This example demonstrates:
 - **Patch classification**: making implicit requirements explicit is a
   clarification, not a new requirement -- users who followed the template
   were already producing compliant output
-- **HISTORY.md creation at second-version trigger**: the skill moved from
-  2.0.0 to 2.0.1, triggering the governance rule to create HISTORY.md
-  with entries for both versions
+- **HISTORY.md creation for a skill at 1.0.0 or later**: the skill had no
+  HISTORY.md, which the governance rule requires from a skill's first
+  version, so the iterator created it with a baseline row for 2.0.0 and a
+  row for 2.0.1
 - **The iteration did NOT modify TEMPLATE.md or EXAMPLE.md**: the change
   was confined to SKILL.md's Output Format section

@@ -1,6 +1,6 @@
 ﻿# PM Skills Sample Library
 
-203 sample outputs across 63 PM skills of the current 68-skill catalog. The 5 sub-agent dispatch skills have their samples at `library/sub-agent-samples/` instead of here. v2.18.0 added 12 samples across the 4 new phase skills (discover-market-sizing, define-prioritization-framework, discover-journey-map, measure-survey-analysis). Organized into three narrative threads that follow fictional product teams through the full Triple Diamond lifecycle plus the v2.15.0 Foundation Sprint and Design Sprint families. Each sample is a complete, realistic artifact that shows what a PM team would produce when invoking a pm-skills slash command against a real product context. Utility skills have single-thread samples (storevine) demonstrating their meta-skill outputs. Meeting-family skills (foundation-meeting-*) have three samples per skill (one per thread) following the SAMPLE_CREATION.md thread standards. Sprint-family skills (tool-foundation-sprint-* and tool-design-sprint-*) also have three samples per skill, with each thread carrying a coherent end-to-end FS+DS arc.
+204 sample outputs across 63 PM skills of the current 68-skill catalog. The 5 sub-agent dispatch skills have their samples at `library/sub-agent-samples/` instead of here. v2.18.0 added 12 samples across the 4 new phase skills (discover-market-sizing, define-prioritization-framework, discover-journey-map, measure-survey-analysis). Organized into three narrative threads that follow fictional product teams through the full Triple Diamond lifecycle plus the v2.15.0 Foundation Sprint and Design Sprint families. Each sample is a complete, realistic artifact that shows what a PM team would produce when invoking a pm-skills slash command against a real product context. Utility skills have single-thread samples (storevine) demonstrating their meta-skill outputs. Meeting-family skills (foundation-meeting-*) have three samples per skill (one per thread) following the SAMPLE_CREATION.md thread standards. Sprint-family skills (tool-foundation-sprint-* and tool-design-sprint-*) also have three samples per skill, with each thread carrying a coherent end-to-end FS+DS arc.
 
 ## Table of Contents
 
@@ -21,7 +21,7 @@
 
 ## What Is This?
 
-This folder contains 203 sample outputs, decomposing by release cohort as follows (115 pre-v2.15.0 + 45 v2.15.0 Sprint Skills additions + 12 v2.18.0 content-skill additions + 3 v2.23.0 foundation addition + 3 v2.26.0 workflow-builder addition + 18 v2.28.0 foundation addition + 3 v2.29.0 foundation addition + 2 v2.33.0 project-memory pair + 1 v2.33.0 Model Choice sample + 1 v2.34.0 AI Behavior sample):
+This folder contains 204 sample outputs, decomposing by release cohort as follows (115 pre-v2.15.0 + 45 v2.15.0 Sprint Skills additions + 12 v2.18.0 content-skill additions + 3 v2.23.0 foundation addition + 3 v2.26.0 workflow-builder addition + 18 v2.28.0 foundation addition + 3 v2.29.0 foundation addition + 2 v2.33.0 project-memory pair + 1 v2.33.0 Model Choice sample + 1 Model Trace Capture follow-on sample + 1 v2.36.0 AI Behavior and Evaluation sample):
 
 **Pre-v2.15.0 (115 samples):**
 
@@ -58,11 +58,15 @@ This folder contains 203 sample outputs, decomposing by release cohort as follow
 
 - **3 foundation-build-risk-review samples** - 1 per thread (storevine bulk price-update feature request, brainshelf AI auto-tagging idea, workbench enterprise knowledge-base bet); each a Build Risk Review with a single biggest risk, a graded evidence ledger, a verdict, and a no-code validation step
 
-**v2.34.0 AI conditional-section addition (1 sample):**
+**AI conditional-section follow-on (1 sample):**
 
-- **2 deliver-prd AI Behavior and Evaluation samples** . workbench Blueprints Assist PRD samples (the original and an AI Behavior and Evaluation variant); refusal and abstention are written as evidenced release requirements, and the evaluation plan names its slices and floors instead of borrowing a case count
+- **1 measure-instrumentation-spec sample** - Brainshelf Resurface explanation diagnostics, demonstrating Model Trace Capture and planned claim-level QA coverage
 
-75 + 12 + 3 + 7 + 15 + 3 + 21 + 21 + 3 + 12 + 3 + 3 + 18 + 3 + 2 + 1 + 2 = 204 itemized, which matches the on-disk corpus exactly. If you add a sample, update the headline total, its release cohort, and this line together.
+**v2.36.0 AI conditional-section addition (1 sample):**
+
+- **1 deliver-prd AI Behavior and Evaluation sample** - a Workbench Blueprints Assist PRD, the AI Behavior and Evaluation variant of the original Workbench PRD sample. Refusal and abstention are written as evidenced release requirements, and the evaluation plan names its slices and floors instead of borrowing a case count
+
+75 + 12 + 3 + 7 + 15 + 3 + 21 + 21 + 3 + 12 + 3 + 3 + 18 + 3 + 2 + 1 + 1 + 1 = 204 itemized, which matches the on-disk corpus exactly. If you add a sample, update the headline total, its release cohort, and this line together.
 
 The samples serve two purposes:
 
@@ -113,13 +117,48 @@ Every sample file follows a consistent three-section format:
 
 **Prompt** contains the realistic slash command the PM typed to invoke the skill. Prompt quality varies by thread (see above). The prompt is always a fenced code block showing exactly what the PM entered.
 
-**Output** is the complete artifact, following every section from the skill's `references/TEMPLATE.md` in order. No sections are skipped. No placeholder text remains. Every invented number carries a `[fictional]` marker.
+**Output** is the complete artifact, following every section from the skill's `references/TEMPLATE.md` in order. No sections are skipped. No placeholder text remains. Every invented observation carries a `[fictional]` marker, as defined in [the `[fictional]` convention](#the-fictional-convention) below.
 
 ---
 
 ## Data Integrity Rules
 
-**`[fictional]` markers** appear on every invented metric throughout the library: conversion rates, retention percentages, user counts, NPS scores, ARR figures, and any specific number that cannot be verified from a public source. If a number does not have a `[fictional]` marker, it is sourced from a real, publicly available document cited in the Source Notes.
+### The `[fictional]` convention
+
+A sample shows what a skill produces from its input. In real use a skill must never invent evidence, so anything a sample asserts beyond its input is marked as illustration with `[fictional]`. The convention applies to every library sample in this folder and to every skill's `references/EXAMPLE.md`.
+
+**The test is provenance, not form.** In a sample's Output, a claim carries the marker unless one of two things supplies it: the sample's input, meaning the Scenario and Prompt sections before `## Output`, or a public source cited in the Source Notes. A claim the input supplies keeps whatever marking it carries there, so a figure marked in the Scenario stays marked wherever the Output repeats it. Ask "does the input or a cited source supply this?", not "is this a number?" or "is this on a list?". A closed list of what to mark has been wrong before, each time by omitting an item that sat in the sentence it annotated. A skill's `EXAMPLE.md` has no input section, so every observation in it is invented unless a cited public source supplies it.
+
+**Mark observations, not decisions.** An observation claims the world is a certain way: something measured, found, reported, said or done. A decision is a choice the artifact itself makes, such as a target, a threshold, a limit, a rollout percentage or a scope cut. Mark observations and leave decisions unmarked. The test is not where a claim sits but whether it says the world is a certain way, so a scope justification such as "standard patterns cover most use cases" is an observation phrased as a decision, and it is marked.
+
+**Numbers are the obvious case, not the only one.** The marker also covers:
+
+- **Asserted method:** how evidence was gathered or checked, including the number and kind of participants, interview format, session length, delivery mode, field period, recruitment design, compensation, coding procedure, the order in which steps happened, and how an evaluation set was built, labeled or scored.
+- **Asserted events and durations:** "spent eight months rebuilding sender reputation" claims something happened, even though it reads as narrative.
+- **Quotes** attributed to a user, participant or stakeholder that the input does not supply.
+- **Sources named as evidence:** a ticket export, an audit-log review, an analytics query, a survey.
+
+Unmarked method is what makes an invented synthesis read as corroborated, and an artifact that consumes it inherits that false weight.
+
+**Placement.** Put the marker directly after the claim it covers. One marker covers one claim, so a sentence that asserts three invented things carries three markers. A notice at the start of a wholly invented section, such as an evidence ledger, may be added, but it supplements the inline markers and never replaces them: a reader who lands mid-section reads the claim, not the notice.
+
+**Edge cases, ruled 2026-10-16.** The first sweep of every skill's `EXAMPLE.md` showed five places the rules above left open.
+
+- **Code fences.** Prose and plain-text fences, including ASCII charts, take inline markers like any other text. A JSON, YAML, diagram or code fence instead takes one line directly above it: "Values in the block below are [fictional]." This is the one place a notice replaces inline markers, because a marker inside the block would break its syntax.
+- **Headings.** A claim inside a heading is marked like any other claim, as in "### Expert 2: Dr. Chen, 15 years observing reader behavior [fictional]". Only pure structure, such as "### Round 2", is scaffolding.
+- **Real companies.** Stable public facts about a real company are not marked: its founding year, listing, ownership and documented product capabilities. Anything scenario-specific or date-sensitive is marked: pricing, funding, market share and feature ratings.
+- **A thread team's own process.** The team's votes, polls and sign-offs, such as a dot count on a sketch, are the artifact's own decision record and are not marked.
+- **Restated claims.** Every occurrence is marked, because a reader who lands mid-section reads the claim, not an earlier marker.
+
+**Edge cases, ruled 2026-10-17.** The sweep of the library samples showed three more.
+
+- **Positional charts.** An ASCII chart whose invented content is where items sit, such as a positioning map or a 2x2, takes the code-fence notice line instead of inline markers, because no marker can attach to a position. An ASCII chart that shows numbers or claims as text still takes inline markers.
+- **Persona narrative.** A persona's archetype narrative, meaning its traits, routines, scenes, dialogue and objections, is the artifact's own construction and is not marked. Evidence inside a persona is marked: a statistic, a count, a research finding, a quote attributed to a research participant, or a named source.
+- **A thread team's own attributes.** A team member's role, background or prior employer, and the thread company's funding stage or team size, are scenario setup like the names, and are not marked. The thread company's business metrics, such as customer counts, revenue, rates and usage, are observations and are marked.
+
+**Never marked:** the three thread companies and their team members, which are fictional by definition, along with the team's roles, backgrounds and size, and its own votes, polls and sign-offs; a persona's archetype narrative; real competitor and vendor names, and stable public facts about them; decisions the artifact makes; and the artifact's own scaffolding, such as structural headings, requirement IDs and its own date.
+
+**What the check covers.** `scripts/check-sample-no-fabricated-metrics.mjs` is an advisory heuristic that flags only percentages. It scans both places the convention applies: library samples, where the input is the region before `## Output`, and every skill's `references/EXAMPLE.md`, where the input is empty. It cannot tell a decision from an invented observation, so it also flags targets and thresholds that are correctly left unmarked. Passing it does not mean a file follows this convention, and a finding does not mean the file breaks it.
 
 **Source Notes** cite real, public sources when industry context or market data anchors the scenario. All URLs are publicly accessible with no paywalls and no internal links.
 
@@ -141,7 +180,7 @@ For machine-readable per-thread metadata (identity, stage, prompt style, charact
 
 ## Browse by Skill
 
-Each row links to three sample outputs for the same skill, one per thread, with two documented exceptions. The foundation-persona skill has expanded coverage: 4 samples per thread (product brief, product detailed, marketing brief, marketing detailed) to demonstrate both modes at both depth levels. And `discover-interview-synthesis` and `deliver-prd` each carry a second Storevine sample, suffixed `_sms-optin`, which together demonstrate the project-memory handoff: the synthesis records its personas, and the PRD written afterward reads them instead of having them pasted in. Read the two Prompt blocks side by side; that contrast is the point of the pair.
+Each row links to three sample outputs for the same skill, one per thread, with additional variants described below. The foundation-persona skill has expanded coverage: 4 samples per thread (product brief, product detailed, marketing brief, marketing detailed) to demonstrate both modes at both depth levels. And `discover-interview-synthesis` and `deliver-prd` each carry a second Storevine sample, suffixed `_sms-optin`, which together demonstrate the project-memory handoff: the synthesis records its personas, and the PRD written afterward reads them instead of having them pasted in. Read the two Prompt blocks side by side; that contrast is the point of the pair. The Brainshelf instrumentation spec also has a model-trace variant covering diagnostic capture for generated Resurface explanations.
 
 | Phase | Skill | What It Produces | Storevine | Brainshelf | Workbench |
 |-------|-------|-----------------|-----------|------------|-----------|
@@ -178,7 +217,7 @@ Each row links to three sample outputs for the same skill, one per thread, with 
 | Deliver | launch-checklist | Pre-launch readiness checklist across engineering, QA, marketing, legal, and ops | [storevine](deliver-launch-checklist/sample_deliver-launch-checklist_storevine_campaigns.md) | [brainshelf](deliver-launch-checklist/sample_deliver-launch-checklist_brainshelf_resurface.md) | [workbench](deliver-launch-checklist/sample_deliver-launch-checklist_workbench_blueprints.md) |
 | Deliver | release-notes | User-facing release notes with highlights, new features, and known issues | [storevine](deliver-release-notes/sample_deliver-release-notes_storevine_campaigns.md) | [brainshelf](deliver-release-notes/sample_deliver-release-notes_brainshelf_resurface.md) | [workbench](deliver-release-notes/sample_deliver-release-notes_workbench_blueprints.md) |
 | Measure | experiment-design | A/B test or experiment design with hypothesis, variants, metrics, and success criteria | [storevine](measure-experiment-design/sample_measure-experiment-design_storevine_campaigns.md) | [brainshelf](measure-experiment-design/sample_measure-experiment-design_brainshelf_resurface.md) | [workbench](measure-experiment-design/sample_measure-experiment-design_workbench_blueprints.md) |
-| Measure | instrumentation-spec | Event tracking specification with event inventory, properties, and PII handling | [storevine](measure-instrumentation-spec/sample_measure-instrumentation-spec_storevine_campaigns.md) | [brainshelf](measure-instrumentation-spec/sample_measure-instrumentation-spec_brainshelf_resurface.md) | [workbench](measure-instrumentation-spec/sample_measure-instrumentation-spec_workbench_blueprints.md) |
+| Measure | instrumentation-spec | Event tracking specification with event inventory, properties, and PII handling | [storevine](measure-instrumentation-spec/sample_measure-instrumentation-spec_storevine_campaigns.md) | [brainshelf](measure-instrumentation-spec/sample_measure-instrumentation-spec_brainshelf_resurface.md), [model traces](measure-instrumentation-spec/sample_measure-instrumentation-spec_brainshelf_resurface-model-traces.md) | [workbench](measure-instrumentation-spec/sample_measure-instrumentation-spec_workbench_blueprints.md) |
 | Measure | dashboard-requirements | Analytics dashboard requirements with charts, filters, alerts, and acceptance criteria | [storevine](measure-dashboard-requirements/sample_measure-dashboard-requirements_storevine_campaigns.md) | [brainshelf](measure-dashboard-requirements/sample_measure-dashboard-requirements_brainshelf_resurface.md) | [workbench](measure-dashboard-requirements/sample_measure-dashboard-requirements_workbench_blueprints.md) |
 | Measure | experiment-results | Experiment results with statistical analysis, segments, learnings, and ship decision | [storevine](measure-experiment-results/sample_measure-experiment-results_storevine_campaigns.md) | [brainshelf](measure-experiment-results/sample_measure-experiment-results_brainshelf_resurface.md) | [workbench](measure-experiment-results/sample_measure-experiment-results_workbench_blueprints.md) |
 | Measure | okr-grader | Cycle-close OKR scoring per the canonical type enum with evidence quality, learning synthesis, and next-cycle recommendations | [storevine](measure-okr-grader/sample_measure-okr-grader_storevine_campaigns-q3.md) | [brainshelf](measure-okr-grader/sample_measure-okr-grader_brainshelf_resurface-q3.md) | [workbench](measure-okr-grader/sample_measure-okr-grader_workbench_blueprints-q3.md) |
@@ -287,6 +326,7 @@ The Brainshelf thread follows the PM team building **Resurface**, a contextual m
 | Deliver | [release-notes](deliver-release-notes/sample_deliver-release-notes_brainshelf_resurface.md) | Brainshelf 2.0: Resurface daily brief, import improvements, 2 fixes |
 | Measure | [experiment-design](measure-experiment-design/sample_measure-experiment-design_brainshelf_resurface.md) | A/B: email digest vs. in-app notification; metric: resurface click-through rate at 7 days |
 | Measure | [instrumentation-spec](measure-instrumentation-spec/sample_measure-instrumentation-spec_brainshelf_resurface.md) | item_resurfaced, resurface_clicked, item_read_time_logged, resurface_dismissed |
+| Measure | [model traces](measure-instrumentation-spec/sample_measure-instrumentation-spec_brainshelf_resurface-model-traces.md) | Generated Resurface explanation diagnostics: minimization, fail-closed capture, and planned QA coverage |
 | Measure | [dashboard-requirements](measure-dashboard-requirements/sample_measure-dashboard-requirements_brainshelf_resurface.md) | Resurface open rate, click-through, re-read completion, 30-day retention by cohort |
 | Measure | [experiment-results](measure-experiment-results/sample_measure-experiment-results_brainshelf_resurface.md) | Email digest treatment: +15% click rate [fictional], p=0.04, shipping with monitoring |
 | Measure | [okr-grader](measure-okr-grader/sample_measure-okr-grader_brainshelf_resurface-q3.md) | Q3 cycle close: KR1 0.74 aspirational hit; retention multiplier finding (1.6x at scale vs 3.4x in beta) invalidates strategy assumption |

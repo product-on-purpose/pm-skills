@@ -60,10 +60,17 @@ export default defineConfig({
     // astro-mermaid MUST come before starlight (integration-order rule). Client-side
     // render; only loads the mermaid bundle on pages that contain diagrams. autoTheme
     // follows Starlight light/dark. Brand line color #5C7CFA + system-ui font.
+    // `look`, `layout`, `wrappingWidth` and `minNodeWidth` pin the mermaid 11 defaults.
+    // Mermaid 12 otherwise lays out flowchart, state and class diagrams with ELK, draws
+    // them in the `neo` look, wraps flowchart labels at 120px instead of 200px, and
+    // widens short nodes to 120px (which shrank the homepage Triple Diamond diagram).
     mermaid({
       theme: 'default',
       autoTheme: true,
       mermaidConfig: {
+        look: 'classic',
+        layout: 'dagre',
+        flowchart: { wrappingWidth: 200, minNodeWidth: 0 },
         themeVariables: {
           lineColor: '#5C7CFA',
           fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
