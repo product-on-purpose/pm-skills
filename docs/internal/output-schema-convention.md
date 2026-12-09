@@ -82,6 +82,16 @@ The currency check does not see wording changes, subsection changes, or a change
 
 Both run as advisory steps in `.github/workflows/validation.yml`. The validity check promotes to enforcing once a fourth skill family adopts a schema. The currency check promotes with it.
 
+## Known limits
+
+`pm-lint` reads Markdown with a line-based scanner, not a full Markdown parser. A few constructs can therefore map wrongly:
+
+1. A comment that opens on the `## Output` heading line of a library sample and closes on a later line makes a conforming sample report an unterminated comment.
+2. An inline code span that soft-wraps across two lines, or an escaped backtick before a span, can make a `<!--` inside it open a comment and hide the sections after it.
+3. The frontmatter size bound counts raw string lengths, not JSON-escaped lengths. Backslash-heavy frontmatter can exceed the intended cap.
+
+`pm-lint` is advisory and opt-in. At worst these limits cause a false finding or an oversized dump. They never block a merge. Replacing the scanner with a Markdown parser (micromark or remark) is planned for v2.37.0.
+
 ## Schemas shipped at v1
 
 | Skill | Required sections | Optional sections |
