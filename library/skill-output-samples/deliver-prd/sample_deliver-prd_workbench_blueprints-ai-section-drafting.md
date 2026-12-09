@@ -1,6 +1,6 @@
 ---
 title: "Deliver PRD: Workbench Blueprints Assist AI Section Drafting"
-description: "Workbench enterprise collaboration platform — Blueprints v1.2 PRD for AI-drafted sections grounded in linked source documents, with refusal and abstention behavior tied to release evidence."
+description: "Workbench enterprise collaboration platform - Blueprints v1.2 PRD for AI-drafted sections grounded in linked source documents, with refusal and abstention behavior tied to release evidence."
 artifact: prd
 version: "1.0"
 repo_version: "2.34.0"
@@ -8,7 +8,7 @@ skill_version: "3.0.0"
 created: 2026-10-16
 status: sample
 thread: workbench
- context: Workbench enterprise collaboration platform — Blueprints Assist v1.2 PRD, the first thread sample whose feature output comes from a model, written for the AI Governance Council's build review
+ context: Workbench enterprise collaboration platform - Blueprints Assist v1.2 PRD, the first thread sample whose feature output comes from a model, written for the AI Governance Council's build review
 ---
 <!-- PM-Skills | https://github.com/product-on-purpose/pm-skills | Apache 2.0 -->
 
@@ -22,9 +22,9 @@ Three constraints shaped the PRD. Legal counsel Elaine R. will not approve a fea
 
 **Source Notes:**
 
-- Google PAIR, "People + AI Guidebook" (pair.withgoogle.com/guidebook) — framing for user expectations and mental models of AI assistance.
-- NIST, "AI Risk Management Framework" (nist.gov/itl/ai-risk-management-framework) — the governance framing the Council applies to model-backed features.
-- Atlassian, "Atlassian Intelligence" (atlassian.com/platform/artificial-intelligence) — competitor positioning for AI drafting inside enterprise document tools.
+- Google PAIR, "People + AI Guidebook" (pair.withgoogle.com/guidebook) - framing for user expectations and mental models of AI assistance.
+- NIST, "AI Risk Management Framework" (nist.gov/itl/ai-risk-management-framework) - the governance framing the Council applies to model-backed features.
+- Atlassian, "Atlassian Intelligence" (atlassian.com/platform/artificial-intelligence) - competitor positioning for AI drafting inside enterprise document tools.
 
 ---
 
