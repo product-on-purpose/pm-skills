@@ -67,9 +67,10 @@ const KNOWN_ENTRY = [...REQUIRED_ENTRY, 'id', 'path', 'summary', 'hash', 'hash_a
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HASH = /^sha256:[0-9a-f]{64}$/;
 
-/** Split the leading frontmatter fence. Returns the YAML text or null. */
+/** Split the leading frontmatter fence. Returns the YAML text or null. The closing fence
+ *  must be a whole `---` line, so a `----` Markdown rule does not close the block. */
 export function frontmatterText(fileText) {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fileText);
+  const m = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(fileText);
   return m ? m[1] : null;
 }
 

@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateState, hookView } from './check-memory-state.mjs';
+import { validateState, hookView, frontmatterText } from './check-memory-state.mjs';
 import { readLocalConfig } from '../hooks/lib/local-config.mjs';
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'memory-state');
@@ -40,6 +40,13 @@ test('structural failures name their cause', () => {
   assert.ok(has(validateState(fixture('malformed-no-frontmatter.md')), /no frontmatter/));
   assert.ok(has(validateState(fixture('malformed-unterminated.md')), /no frontmatter/));
   assert.ok(has(validateState(fixture('malformed-bad-yaml.md')), /not valid YAML/));
+});
+
+test('a `----` Markdown rule does not close the frontmatter', () => {
+  const r = validateState(fixture('malformed-unterminated-rule.md'));
+  assert.ok(has(r, /no frontmatter/));
+  assert.equal(frontmatterText(fixture('valid-minimal.md')) !== null, true, 'a real closing fence still works');
+  assert.equal(frontmatterText('---\nschema: 1\n---   \nbody'), 'schema: 1', 'trailing whitespace after the fence is allowed');
 });
 
 test('enum, date, and type failures are each reported', () => {

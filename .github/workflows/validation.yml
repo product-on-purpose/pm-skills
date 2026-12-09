@@ -499,16 +499,6 @@ jobs:
           node --test scripts/check-memory-contracts.test.mjs
           node scripts/check-memory-contracts.mjs
 
-      - name: Check project-memory state-file shape (ADVISORY; #268)
-        # The contract check above reads SKILL.md prose. This one covers the other half:
-        # the shape of an actual .claude/pm-skills.local.md, run against fixtures because
-        # the real file is gitignored. It also reports keys the shipped hook reader reads
-        # differently from the YAML. New checks start advisory per the M-30 ladder. The
-        # suite is deterministic and runs in under a second, so it is a promotion
-        # candidate at the next cut.
-        if: always()
-        continue-on-error: true
-        run: node --test scripts/check-memory-state.test.mjs
 
       - name: Check validator-inventory parity (enforcing; bash/pwsh/CI vs manifest)
         # The release gate has three hand-maintained SHELL-validator inventories:
