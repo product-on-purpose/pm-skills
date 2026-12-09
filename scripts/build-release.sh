@@ -46,6 +46,8 @@ if command -v rsync >/dev/null 2>&1; then
     "$ROOT/.claude-plugin" \
     "$ROOT/.codex-plugin" \
     "$ROOT/library.json" \
+    "$ROOT/package.json" \
+    "$ROOT/package-lock.json" \
     "$ROOT/.claude/pm-skills-for-claude.md" \
     "$ROOT/README.md" "$ROOT/QUICKSTART.md" "$ROOT/AGENTS.md" "$ROOT/CHANGELOG.md" "$ROOT/docs" \
     "$STAGE/"
@@ -62,6 +64,8 @@ else
     "$ROOT/.claude-plugin" \
     "$ROOT/.codex-plugin" \
     "$ROOT/library.json" \
+    "$ROOT/package.json" \
+    "$ROOT/package-lock.json" \
     "$ROOT/.claude/pm-skills-for-claude.md" \
     "$ROOT/README.md" "$ROOT/QUICKSTART.md" "$ROOT/AGENTS.md" "$ROOT/CHANGELOG.md" "$ROOT/docs" \
     "$STAGE/"
@@ -69,6 +73,15 @@ fi
 
 # Keep tracked internal governance docs in-repo, but do not ship them.
 rm -rf "$STAGE/docs/internal"
+
+# The ZIP does not ship site/src/content/docs/, so relative links into it would be
+# dead after unzipping. Rewrite them to absolute published-site URLs in the staged
+# copy only; the in-repo files keep their relative links. Shared with build-release.ps1.
+if [[ -z "$NODE_CMD" ]]; then
+  echo "node is required to rewrite docs links for the release ZIP."
+  exit 1
+fi
+"$NODE_CMD" "$ROOT/scripts/release-links.mjs" "$STAGE" --version "$VERSION"
 
 # Ensure sample library is present in staged artifact.
 STAGE_SAMPLE_DIR="$STAGE/library/skill-output-samples"

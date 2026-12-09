@@ -17,26 +17,73 @@ jobs:
   build-zips:
     runs-on: ubuntu-latest
     steps:
+      # A manual dispatch must build the requested tag's own files, not the branch the
+      # workflow was dispatched from, so the archive and its pins describe one revision.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.tag }}
+          fetch-tags: true
 
+      # The dispatch input is passed through env and validated before use, never
+      # interpolated into the script text.
       - name: Determine version
         id: version
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
         run: |
+          set -euo pipefail
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            VERSION="${{ github.event.inputs.tag }}"
+            VERSION="$INPUT_TAG"
           else
             VERSION="${GITHUB_REF_NAME}"
+          fi
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tag must look like v1.2.3"
+            exit 1
           fi
           VERSION="${VERSION#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Verify the checkout is the tagged commit
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tag must look like v1.2.3"
+            exit 1
+          fi
+          TAG_SHA="$(git rev-parse "refs/tags/${TAG}^{commit}")"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          if [[ "$TAG_SHA" != "$HEAD_SHA" ]]; then
+            echo "::error::HEAD $HEAD_SHA is not tag $TAG ($TAG_SHA)"
+            exit 1
+          fi
+          if [[ ! -f scripts/release-links.mjs ]]; then
+            echo "::error::Tag $TAG predates scripts/release-links.mjs; its ZIP cannot be rebuilt and verified here"
+            exit 1
+          fi
 
       - name: Make build scripts executable
         run: chmod +x scripts/build-release.sh scripts/sync-claude.sh
 
       - name: Build release artifact
         run: ./scripts/build-release.sh "$VERSION"
+
+      - name: Verify the release ZIP (links and required entries)
+        run: |
+          set -euo pipefail
+          ZIP_FILE="dist/pm-skills-v${VERSION}.zip"
+          UNZIP_DIR="$(mktemp -d)"
+          unzip -q "$ZIP_FILE" -d "$UNZIP_DIR"
+          node scripts/release-links.mjs --check "$UNZIP_DIR" --version "$VERSION"
 
       - name: List created ZIPs
         run: ls -la dist/

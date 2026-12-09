@@ -855,7 +855,7 @@
     {
       "name": "utility-mermaid-diagrams",
       "description": "Teaches PMs to create syntactically valid mermaid diagrams by selecting the right diagram type for their communication need, following syntax validity rules, and validating before shipping. Covers all 15 mermaid diagram types with PM-relevant examples and a dual-lens navigation system.",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "group": "utility",
       "phase": null,
       "family": null,

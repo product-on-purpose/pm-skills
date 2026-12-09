@@ -59,43 +59,10 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      # Post-tag GitHub About sync (REQ-Z1.7). Only fires when release-please
-      # itself creates a release from this push (the root-component
-      # `release_created` output; googleapis/release-please-action's "Root
-      # component outputs", confirmed against the action's own docs - path is
-      # "." here, so the unprefixed output name applies). Supersedes v2.30.0
-      # R-02's one-time manual About fix: the description is re-derived from
-      # skill-manifest.json every time a release ships, so it cannot drift
-      # again. This never fires during v2.31.0's shadow phase: the Release PR
-      # is observed, never merged (ZD-4 S1), so `release_created` stays unset
-      # for this release's whole lifetime.
-      #
-      # REQ-Z1.7 CLOSED (2026-08-09, WS-6 addendum): gen-derived-surfaces.mjs now
-      # implements --about (renderAboutString; prints only the derived About string
-      # to stdout), so this step is runnable the first time release_created fires.
-      # Unit-tested per the spec's REQ-Z1.7 contract: single-line, counts
-      # round-trip, no banned dash characters. Runbook Section 10.5.1's manual
-      # About step uses the same generator string, so the two lanes cannot drift.
-      - name: Checkout (for About sync)
-        if: ${{ steps.release.outputs.release_created }}
-        uses: actions/checkout@v7
-
-      - name: Setup Node (for About sync)
-        if: ${{ steps.release.outputs.release_created }}
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Install validator-tooling dependencies (for About sync)
-        # gen-derived-surfaces.mjs imports js-yaml; needs the root npm ci.
-        if: ${{ steps.release.outputs.release_created }}
-        run: npm ci
-
-      - name: Sync GitHub About text
-        if: ${{ steps.release.outputs.release_created }}
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
-        run: |
-          about="$(node scripts/gen-derived-surfaces.mjs --about)"
-          gh api -X PATCH "/repos/${{ github.repository }}" -f description="$about"
+      # The post-tag About sync (REQ-Z1.7) was removed in v2.36.0 (issue #267).
+      # PATCH /repos/{owner}/{repo} needs the Administration permission, which
+      # neither RELEASE_PLEASE_TOKEN nor the default token carries, so the step
+      # would have failed with a 403 after the tag and Release already existed.
+      # The About description is synced by hand at G4 instead, from the same
+      # generator string: node scripts/gen-derived-surfaces.mjs --about
+      # (runbook G4 item 9 and checklist_doc-update-and-hygiene.md).
