@@ -2,6 +2,7 @@
 
 | Version | Date | Release | Effort | Type | Summary |
 |---------|------|---------|--------|------|---------|
+| 3.2.0 | 2026-12-08 | unreleased | M-40 | minor | Adds `references/output.schema.json` (schema_version 1.0.0), a JSON Schema for the PRD structure, and declares it with the optional `metadata.output_schema` field. `scripts/pm-lint.mjs` can now check a saved PRD for its required sections. Additive and opt-in: no template, instruction or required-section change, and every earlier PRD still complies. |
 | 3.1.0 | 2026-10-16 | v2.34.0 | - | minor | `AI Behavior and Evaluation` recommends what the 2026-10-16 control-arm test found missing: runs per case at production settings, a row for content the model reads (data, never instructions), and a row for output reaching a lower-access audience. The column becomes "Pass rule", resolving its conflict with the no-rate guidance, and the trigger excludes properties a deterministic check can decide. Every addition is recommended or conditional; none is a new contract item. |
 | 3.0.0 | 2026-08-21 | v2.33.0 | C-1 | **major** | Two conditional sections: `AI Behavior and Evaluation` (behavior requirements linked to the evidence that they hold) and `Agent Execution Contract` (authoritative sources, do-not-touch, an FR-n verification map, stop-and-escalate). **Also replaces the evaluation-set sizing method**: saturation stopping ("smallest N where adding cases stops changing the verdict") is stopping on the observed outcome, so sizing is now risk-based with named slices, a coverage floor per slice, and held-out cases, and the section explicitly declines to license a failure-rate claim. **Retyped from 2.3.0 minor before release** (G1 adversarial finding 1): when the condition applies, a section plus two checklist items are required for completeness, which is the tie-breaker rule's major case. 2.3.0 never shipped. |
 | 2.2.0 | 2026-08-08 | v2.32.0 | F-54 | minor | Project Memory Contract: reads prior interpretation artifacts, writes the PRD as a decision artifact. |
@@ -20,6 +21,16 @@ Two pre-registered pilots ran this skill in three arms on the same three fiction
 - **Designed mode, counted instead of judged (2026-11-03): not measurable.** A third pre-registered test had a model playing the engineering lead count each spec's blocking questions, the judge's question above turned into a number. Given the same specs, that counter disagreed with itself on up to 39 percent of them from one draw to the next, so the test cannot show a difference in either direction.
 
 What this supports: with a smaller model and thin inputs, the template helps produce a spec that engineers can build from. It does not show better product decisions, because the no-skill arm ranked first on that question in all three scenarios. The result rests on three artifacts per arm, nine in all, and one changed scenario would reverse it.
+
+## 3.2.0 (2026-12-08)
+
+Unreleased. Effort: M-40 (artifact schemas, [#258](https://github.com/product-on-purpose/pm-skills/issues/258)).
+
+Adds a machine-readable output contract beside the template. The schema lists the ten required top-level sections of `references/TEMPLATE.md` and the two conditional ones as optional. It is lenient: subsections are free-form. The skill's instructions and template are unchanged, so no existing PRD stops complying.
+
+### Changes
+- Added `references/output.schema.json` (JSON Schema 2020-12, `schema_version` 1.0.0).
+- Declared it with `metadata.output_schema` in the frontmatter.
 
 ## 3.1.0 (2026-10-16)
 
