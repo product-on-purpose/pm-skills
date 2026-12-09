@@ -351,8 +351,13 @@ export function checkTree(dir, root = ROOT) {
       const target = l.raw.replace(/^<|>$/g, '');
       if (target.startsWith(SITE_PREFIX)) {
         out.urls += 1;
-        const path = target.slice(SITE_PREFIX.length).replace(/[#?].*$/, '').replace(/\/$/, '');
-        if (!routeExists(path, routes, root)) out.badUrls.push({ file: rel, url: target });
+        const path = target.slice(SITE_PREFIX.length).replace(/[#?].*$/, '');
+        // A flat file URL (such as 404.html) must match its exact manifest path; a
+        // directory URL maps to its index route.
+        const ok = /\.[a-z0-9]+$/i.test(path)
+          ? routes.has(`/${path}`)
+          : !SPECIAL.has(path.replace(/\/$/, '')) && routeExists(path.replace(/\/$/, ''), routes, root);
+        if (!ok) out.badUrls.push({ file: rel, url: target });
       } else if (mapLink(target, rel, ctx)) {
         out.remaining.push({ file: rel, error: `relative docs link left: ${target}` });
       } else {
@@ -376,7 +381,7 @@ export function checkEntries(dir, version) {
     if (!existsSync(f)) continue; // already reported as missing
     if (!statSync(f).isFile()) { manifestProblems.push(`${m} is not a regular file`); continue; }
     try {
-      const v = JSON.parse(readFileSync(f, 'utf8')).version;
+      const v = JSON.parse(readFileSync(f, 'utf8').replace(/^\uFEFF/, '')).version;
       if (typeof v !== 'string' || !v) manifestProblems.push(`${m} has no version`);
       else if (version && v !== version) manifestProblems.push(`${m} version ${v} does not match release ${version}`);
     } catch (e) {

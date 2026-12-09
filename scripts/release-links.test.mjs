@@ -275,3 +275,25 @@ test('checkEntries requires both plugin manifests as parseable files with the re
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('flat-file URLs match their exact manifest path: /404.html accepted, /404/ rejected', () => {
+  const dir = scratch({ 'a.md': `[ok](${SITE}/404.html) [bad](${SITE}/404/) [bad2](${SITE}/nope.html)\n` });
+  try {
+    const c = checkTree(dir, ROOT);
+    assert.deepEqual(c.badUrls.map((x) => x.url), [`${SITE}/404/`, `${SITE}/nope.html`]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the verifier reads plugin manifests that start with a BOM', () => {
+  const dir = scratch({
+    '.claude-plugin/plugin.json': '﻿{"version":"1.2.3"}',
+    '.codex-plugin/plugin.json': '{"version":"1.2.3"}',
+  });
+  try {
+    assert.deepEqual(checkEntries(dir, '1.2.3').manifestProblems, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

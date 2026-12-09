@@ -77,7 +77,8 @@ if (-not (Test-Path $PluginManifest)) {
 
 $plugin = Get-Content -Raw $PluginManifest | ConvertFrom-Json
 $plugin.version = $Version
-Set-Content -Path $PluginManifest -Value (($plugin | ConvertTo-Json -Depth 10) + "`n") -Encoding utf8
+# BOM-free UTF-8 on both Windows PowerShell 5.1 and PowerShell 7 (Set-Content -Encoding utf8 adds a BOM on 5.1).
+[System.IO.File]::WriteAllText($PluginManifest, (($plugin | ConvertTo-Json -Depth 10) + "`n"), (New-Object System.Text.UTF8Encoding $false))
 
 $versionRegex = '"version"\s*:\s*"' + [Regex]::Escape($Version) + '"'
 if (-not ((Get-Content -Raw $PluginManifest) -match $versionRegex)) {
