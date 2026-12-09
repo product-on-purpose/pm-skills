@@ -4,11 +4,12 @@ description: Creates a comprehensive Product Requirements Document that aligns s
 license: Apache-2.0
 metadata:
   phase: deliver
-  version: "3.1.0"
-  updated: 2026-10-17
+  version: "3.2.0"
+  updated: 2026-12-08
   category: specification
   frameworks: [triple-diamond, lean-startup, design-thinking]
   author: product-on-purpose
+  output_schema: output.schema.json
 ---
 <!-- PM-Skills | https://github.com/product-on-purpose/pm-skills | Apache 2.0 -->
 # Product Requirements Document (PRD)

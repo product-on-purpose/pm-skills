@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pm-skills:output-schema:deliver-prd",
+  "title": "pm-skills PRD output contract",
+  "description": "Lenient v1 contract (OQ-1 = B): the required top-level sections of the deliver-prd TEMPLATE.md, in template order. Subsections are free-form. Quality judgment stays in the skill's Quality Checklist.",
+  "schema_version": "1.0.0",
+  "type": "object",
+  "required": [
+    "sections"
+  ],
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "sections": {
+      "type": "object",
+      "required": [
+        "Overview",
+        "Goals & Success Metrics",
+        "User Stories",
+        "Scope",
+        "Solution Design",
+        "Technical Considerations",
+        "Dependencies & Risks",
+        "Timeline & Milestones",
+        "Open Questions"
+      ],
+      "properties": {
+        "Overview": {
+          "$ref": "#/$defs/section"
+        },
+        "Goals & Success Metrics": {
+          "$ref": "#/$defs/section"
+        },
+        "User Stories": {
+          "$ref": "#/$defs/section"
+        },
+        "Scope": {
+          "$ref": "#/$defs/section"
+        },
+        "Solution Design": {
+          "$ref": "#/$defs/section"
+        },
+        "Technical Considerations": {
+          "$ref": "#/$defs/section"
+        },
+        "Dependencies & Risks": {
+          "$ref": "#/$defs/section"
+        },
+        "Timeline & Milestones": {
+          "$ref": "#/$defs/section"
+        },
+        "Open Questions": {
+          "$ref": "#/$defs/section"
+        },
+        "Appendix": {
+          "$comment": "Included only when supporting material exists (deliver-prd SKILL.md, Output Format). A complete PRD with nothing to append omits it.",
+          "$ref": "#/$defs/section"
+        },
+        "AI Behavior and Evaluation": {
+          "$comment": "Conditional in the template: required for completeness only when the feature output comes from a model and varies run to run. Not checkable from structure, so optional here.",
+          "$ref": "#/$defs/section"
+        },
+        "Agent Execution Contract": {
+          "$comment": "Conditional in the template: required for completeness only when an agent or contractor without the authoring context will implement the PRD. Not checkable from structure, so optional here.",
+          "$ref": "#/$defs/section"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "section": {
+      "description": "One \"## \" section of the artifact, as mapped by scripts/pm-lint.mjs. A required section must have text.",
+      "type": "object",
+      "required": [
+        "line",
+        "text",
+        "items",
+        "subsections"
+      ],
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subsections": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

@@ -135,7 +135,7 @@
     {
       "name": "deliver-prd",
       "description": "Creates a comprehensive Product Requirements Document that aligns stakeholders on what to build, why, and how success will be measured. Use when specifying features, epics, or product initiatives for engineering handoff.",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "group": "phase",
       "phase": "deliver",
       "family": null,
@@ -405,7 +405,7 @@
     {
       "name": "foundation-okr-writer",
       "description": "Drafts, reviews, rewrites, and coaches outcome-based OKR sets across team, department, product, or company scopes. Supports five entry modes (Guided default, One-Shot via --oneshot, Sustained Coach, Audit Only, Rewrite). Diagnoses empowered-team context and adjusts framing; refuses to fabricate baselines or targets; refuses to use OKR scores for compensation; reframes feature-delivery KRs into outcome KRs. Use when planning quarterly OKRs, translating strategy into team outcomes, reviewing draft OKRs for quality, or converting roadmap-as-OKR drafts into proper OKR sets.",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "group": "foundation",
       "phase": null,
       "family": null,
@@ -555,7 +555,7 @@
     {
       "name": "measure-experiment-design",
       "description": "Designs an A/B test or experiment with variants, success metrics, sample size, and duration for an existing hypothesis. Use when planning an experiment to validate a product change or test an assumption you have already framed. To articulate the hypothesis itself first, use define-hypothesis.",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "group": "phase",
       "phase": "measure",
       "family": null,
@@ -855,7 +855,7 @@
     {
       "name": "utility-mermaid-diagrams",
       "description": "Teaches PMs to create syntactically valid mermaid diagrams by selecting the right diagram type for their communication need, following syntax validity rules, and validating before shipping. Covers all 15 mermaid diagram types with PM-relevant examples and a dual-lens navigation system.",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "group": "utility",
       "phase": null,
       "family": null,

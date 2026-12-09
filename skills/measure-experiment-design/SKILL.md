@@ -4,11 +4,12 @@ description: Designs an A/B test or experiment with variants, success metrics, s
 license: Apache-2.0
 metadata:
   phase: measure
-  version: "2.1.0"
-  updated: 2026-06-10
+  version: "2.2.0"
+  updated: 2026-12-08
   category: validation
   frameworks: [triple-diamond, lean-startup, design-thinking]
   author: product-on-purpose
+  output_schema: output.schema.json
 ---
 <!-- PM-Skills | https://github.com/product-on-purpose/pm-skills | Apache 2.0 -->
 # Experiment Design

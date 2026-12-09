@@ -9,6 +9,10 @@ release folder per v2.33.0 decision D10 = A. This file remains the **standing in
 for the ledger; the enforcement residual (state-file shape validation, an interleaved-writer
 regression, and a ledger-grade concurrency guarantee once `derived_from` edges are load-bearing) is
 tracked at [#268 (write-discipline enforcement)](https://github.com/product-on-purpose/pm-skills/issues/268).
+Residual item 1 (state-file shape) now has code: `scripts/check-memory-state.mjs`. Items 2 (an
+interleaved-writer regression, which needs a reference writer) and 3 (a ledger-grade guarantee for
+`derived_from` chains) are not built. Section 9 item 4 was already corrected to the flat
+`memory_auto_append` key on 2026-08-18 and now agrees with section 2.
 **Revised 2026-08-07 after adversarial review** (Codex companion plus a 3-lens internal panel, which
 independently agreed on the largest finding). Three high findings were fixed before commit: the run
 schema conflated two orthogonal orchestrator enums and invented a value; the hash was timed after the

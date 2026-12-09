@@ -173,6 +173,14 @@ jobs:
           fi
 
           echo "Release stage OK: 6 agent docs + hooks/hooks.json, no docs/internal, all dispatch refs resolve."
+
+          # The ZIP does not ship site/src/content/docs/, so build-release rewrites relative
+          # links into it to published-site URLs (scripts/release-links.mjs). Unzip the real
+          # artifact and assert no relative link into site/ remains and every rewritten URL
+          # maps to an existing docs page.
+          UNZIP_DIR="$(mktemp -d)"
+          unzip -q "$ZIP_FILE" -d "$UNZIP_DIR"
+          node scripts/release-links.mjs --check "$UNZIP_DIR"
           rm -rf dist/
 
       - name: Lint plugin packaging policy

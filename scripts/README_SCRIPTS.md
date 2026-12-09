@@ -48,6 +48,8 @@ CI-only automation scripts live in `.github/scripts/` (for example, `create-issu
 
 **Validation:** Fails if any skill is missing `SKILL.md`, `references/TEMPLATE.md`, or `references/EXAMPLE.md`.
 
+> Note: `pre-tag-validate.sh` / `.ps1` and most validators are checkout-only. They read `site/src/content/`, which the release ZIP does not ship.
+
 ### build-release.sh / build-release.ps1
 **Purpose:** Create `dist/pm-skills-vX.Y.Z.zip` with manifest + SHA256.
 
@@ -284,5 +286,5 @@ Each script has a dedicated documentation file with full usage details, options,
 | `validate-gitignore-pm-skills.sh` / `.ps1` | [validate-gitignore-pm-skills.md](validate-gitignore-pm-skills.md) |
 | `validate-script-docs.sh` / `.ps1` | [validate-script-docs.md](validate-script-docs.md) |
 | `check-workflow-coverage.sh` / `.ps1` | [check-workflow-coverage.md](check-workflow-coverage.md) |
-| `check-nav-completeness.sh` / `.ps1` | [check-nav-completeness.md](check-nav-completeness.md) |
+| `check-nav-completeness.sh` / `.ps1` | `check-nav-completeness.md` (retired, no page) |
 | `validate-docs-frontmatter.sh` / `.ps1` | [validate-docs-frontmatter.md](validate-docs-frontmatter.md) |

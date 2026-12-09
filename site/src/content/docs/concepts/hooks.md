@@ -191,7 +191,15 @@ The distinction is load-bearing rather than decorative: it is what lets a reader
 
 **Concurrent writes: what is guaranteed, and what is not.** Every contract that writes carries a **Write discipline** bullet requiring the skill to re-read the file immediately before writing, merge its entry into current state rather than overwriting, and re-propose if the file changed since the proposal was drafted. The `check-memory-contracts` validator enforces that a writing contract states this.
 
-What that buys is an *instruction*, not a guarantee. Nothing enforces it at runtime: a skill is text an agent follows, the agent chooses its own edit primitive, and the validator checks the declaration rather than the resulting file. So the honest position is that two sessions writing the same file are now told how to avoid clobbering each other, and are not prevented from it. If you have ignored the file as recommended, a bad write is not recoverable through git either. Eight skills ship a contract, six of which write; treat the file as a convenience that compounds context, not as a system of record.
+What that buys is an *instruction*, not a guarantee. Nothing enforces it at runtime: a skill is text an agent follows, the agent chooses its own edit primitive, and the contract validator checks the declaration rather than the resulting file. So the honest position is that two sessions writing the same file are now told how to avoid clobbering each other, and are not prevented from it.
+
+`scripts/check-memory-state.mjs` now validates the shape of a real state file: required fields, the provenance tags, id and `derived_from` consistency (edges must resolve, point only at older entries, and form no cycle), and the run-step values. It allows unknown fields, so an older skill cannot be pushed into stripping a newer skill's data.
+
+It also reports where the hook reads the file differently from YAML. The hook reader is a flat-scalar matcher, not a YAML parser. The validator names the key as an error when the hook would read `phase`, `active_initiative` or `memory_auto_append` differently from the YAML: for example an indented copy of the key matched before the real one, or a folded `>-` scalar returned as its marker. This detects the hook's weakness. It does not fix it.
+
+The validator separates errors from legacy-entry warnings. An entry with no `id`, a non-conforming `id`, or a `path` but no production `hash` is a warning, because the example above predates those fields and stays readable. A bare-counter id, a duplicate id, a malformed hash, or a dangling edge is an error.
+
+**Nothing enforces write discipline at runtime yet.** The validator checks a file after the fact, in CI against fixtures or by hand against your own file. Nothing stops two sessions overwriting each other. A fix for the hook reader and a reference writer that follows the write discipline are planned work.
 
 ## Output-quality checks (advisory CI)
 

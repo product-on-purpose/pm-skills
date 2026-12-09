@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pm-skills:output-schema:foundation-okr-writer",
+  "title": "pm-skills OKR set output contract",
+  "description": "Lenient v1 contract (OQ-1 = B): the required top-level sections of the foundation-okr-writer TEMPLATE.md, in template order. Subsections are free-form.",
+  "schema_version": "1.0.0",
+  "type": "object",
+  "required": [
+    "sections"
+  ],
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "sections": {
+      "type": "object",
+      "required": [
+        "Context",
+        "Objective",
+        "Key Results",
+        "Initiatives as Bets",
+        "Guardrails and Health Checks",
+        "Alignment Notes",
+        "Quality Audit",
+        "Open Questions",
+        "Suggested Next Step"
+      ],
+      "properties": {
+        "Context": {
+          "$ref": "#/$defs/section"
+        },
+        "Objective": {
+          "$ref": "#/$defs/section"
+        },
+        "Key Results": {
+          "$ref": "#/$defs/section"
+        },
+        "Initiatives as Bets": {
+          "$ref": "#/$defs/section"
+        },
+        "Guardrails and Health Checks": {
+          "$ref": "#/$defs/section"
+        },
+        "Alignment Notes": {
+          "$ref": "#/$defs/section"
+        },
+        "Quality Audit": {
+          "$ref": "#/$defs/section"
+        },
+        "Open Questions": {
+          "$ref": "#/$defs/section"
+        },
+        "Suggested Next Step": {
+          "$ref": "#/$defs/section"
+        },
+        "Disclosure": {
+          "$comment": "Required by the skill only when the empowered-team signal is feature-team or mixed. That signal is prose inside Context, so the structure cannot decide it. Optional here.",
+          "$ref": "#/$defs/section"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "section": {
+      "description": "One \"## \" section of the artifact, as mapped by scripts/pm-lint.mjs. A required section must have text.",
+      "type": "object",
+      "required": [
+        "line",
+        "text",
+        "items",
+        "subsections"
+      ],
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subsections": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}
