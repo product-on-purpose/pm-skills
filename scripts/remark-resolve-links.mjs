@@ -124,9 +124,11 @@ function resolveUrl(base, fileDirRel, url) {
   // root, which is the base path: resolve it against the content root so it
   // gets the base prepended (otherwise it ships missing /pm-skills, the exact
   // "Site not found" class). Everything else is relative to the current file.
+  // A page at the content root (index.mdx, changelog.md) has an empty fileDirRel;
+  // joining it with "/" would make the path host-absolute and miss every page.
   const targetRel = clean.startsWith('/')
     ? normalizePosix(clean.slice(1))
-    : normalizePosix(`${fileDirRel}/${clean}`);
+    : normalizePosix(fileDirRel ? `${fileDirRel}/${clean}` : clean);
 
   // Intra-content: stays under content root and resolves to a real page.
   if (!targetRel.startsWith('..')) {
