@@ -149,6 +149,16 @@ test('auto-append turns on for exactly `true`', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
+test('an indented memory_auto_append inside an extension mapping is not the opt-in', () => {
+  const nestedTrueTopFalse = projectWith('---\next:\n  memory_auto_append: true\nmemory_auto_append: false\n---\n');
+  assert.equal(isAutoAppendEnabled(readLocalConfig(nestedTrueTopFalse)), false);
+  const nestedTrueAbsent = projectWith('---\next:\n  memory_auto_append: true\n---\n');
+  assert.equal(isAutoAppendEnabled(readLocalConfig(nestedTrueAbsent)), false);
+  const topTrue = projectWith('---\next:\n  memory_auto_append: false\nmemory_auto_append: true\n---\n');
+  assert.equal(isAutoAppendEnabled(readLocalConfig(topTrue)), true);
+  for (const r of [nestedTrueTopFalse, nestedTrueAbsent, topTrue]) rmSync(r, { recursive: true, force: true });
+});
+
 // --- The published example must actually work -------------------------------
 // This reads the real documentation file rather than a copy of it. The v2.32.0
 // adversarial review found that the shipped example carried inline YAML comments

@@ -74,6 +74,15 @@ export function getField(frontmatter, key) {
   return v;
 }
 
+/** Keep only the lines that start at column 0, so a key nested inside an extension
+ *  mapping (`ext:` then an indented `memory_auto_append: true`) cannot be mistaken for
+ *  the top-level key of the same name. getField matches an indented key by design,
+ *  which is wrong for a file where the top-level key is an opt-in switch. Pass the
+ *  result to getField or getList. */
+export function topLevelOnly(frontmatter) {
+  return frontmatter.split(/\r?\n/).filter((l) => l !== '' && !/^\s/.test(l)).join('\n');
+}
+
 /** Read an inline array field `key: [a, b]`. [] if absent or not an array.
  *  Strips matching quotes on each item, so `["em-dash"]` yields `em-dash`. */
 export function getList(frontmatter, key) {

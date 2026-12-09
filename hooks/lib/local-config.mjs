@@ -1,12 +1,13 @@
 // hooks/lib/local-config.mjs - read .claude/pm-skills.local.md. Never throws.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { splitFrontmatter, getField, getList } from './frontmatter.mjs';
+import { splitFrontmatter, getField, getList, topLevelOnly } from './frontmatter.mjs';
 
 export function readLocalConfig(projectRoot) {
   try {
     const text = readFileSync(join(projectRoot, '.claude', 'pm-skills.local.md'), 'utf8');
-    const fm = splitFrontmatter(text);
+    // Top-level keys only: an indented key of the same name belongs to an extension.
+    const fm = topLevelOnly(splitFrontmatter(text));
     if (!fm) return {};
     const cfg = {};
     const guardrails = getField(fm, 'guardrails');
