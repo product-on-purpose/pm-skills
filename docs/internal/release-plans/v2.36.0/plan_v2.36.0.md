@@ -36,14 +36,14 @@ Facts checked at ruling time: no skill, command, agent or library file changed b
 | # | Item | Owner | State |
 |---|---|---|---|
 | W1 | [#357](https://github.com/product-on-purpose/pm-skills/pull/357) dompurify 3.5.1, clearing Dependabot alerts 98 and 99, plus [#358](https://github.com/product-on-purpose/pm-skills/pull/358) site dependencies | claude | **Merged** (`83d44124`, `8c272191`) |
-| W2 | [#338](https://github.com/product-on-purpose/pm-skills/pull/338) optional JavaScript-rendering scraper path in `discover-competitive-analysis` 2.3.0 | claude edits, maintainer merges | Author asked; neutral-wording edit pending |
-| W3 | [#308](https://github.com/product-on-purpose/pm-skills/pull/308) `deliver-prd` AI Behavior and Evaluation sample (closes the #282 slot it claimed) | claude cleans up, maintainer merges | Needs main merged in, 5 em-dashes replaced, counts rechecked |
-| W4 | F1: the release ZIP rewrites relative links into `site/src/content/docs/` to published-site URLs | claude | Built; under adversarial review |
-| W5 | [#356](https://github.com/product-on-purpose/pm-skills/issues/356) homepage "Skills by Phase" diagram and the empty template diagram | claude | Not started |
-| W6 | [#268](https://github.com/product-on-purpose/pm-skills/issues/268) items 1 and 2: state-file shape validator and a reference merge procedure with an interleaving test | claude | Built; under adversarial review. Item 3 moves to v2.37.0, so #268 stays open |
-| W7 | [#267](https://github.com/product-on-purpose/pm-skills/issues/267) remove the About-sync step from `release-please.yml` | claude | Built with this plan record |
-| W8 | [#258](https://github.com/product-on-purpose/pm-skills/issues/258) M-40 phases 1 to 4: three `output.schema.json` files, `pm-lint`, schema checks, convention, upstream proposal draft | claude | Built; under adversarial review. Phase 5 (opening the proposal upstream) stays with the maintainer |
-| W9 | [#224](https://github.com/product-on-purpose/pm-skills/issues/224) typed handoff envelope (R-23, WS-Z8) | claude | Waits on W8 merging, which is its promotion trigger |
+| W2 | [#338](https://github.com/product-on-purpose/pm-skills/pull/338) optional JavaScript-rendering scraper path in `discover-competitive-analysis` 2.3.0 | claude edits, maintainer merges | Author asked on 2026-12-08 for the neutral-wording edit; waiting on a reply |
+| W3 | [#308](https://github.com/product-on-purpose/pm-skills/pull/308) `deliver-prd` AI Behavior and Evaluation sample (closes the #282 slot it claimed) | claude cleans up, maintainer merges | Cleaned up on the contributor branch (`1a958fbd`): main merged in, 5 em-dashes replaced, sample total 204. Fork CI waits on maintainer approval |
+| W4 | F1: the release ZIP rewrites relative links into `site/src/content/docs/` to published-site URLs | claude | Three Codex rounds run; findings 1, 2 and 4 of round 3 fixed, 3 and 5 recorded in v2.37.0. Merges without a further round (ruling R5) |
+| W5 | [#356](https://github.com/product-on-purpose/pm-skills/issues/356) homepage "Skills by Phase" diagram and the empty template diagram | claude | **Merged** in [#360](https://github.com/product-on-purpose/pm-skills/pull/360) (`1cdea046`), with a fix for content-root links that sent every homepage link to GitHub. `utility-mermaid-diagrams` 1.1.1 |
+| W6 | [#268](https://github.com/product-on-purpose/pm-skills/issues/268) item 1: state-file shape validator | claude | Cut to the validator alone (ruling R3); the hook-reader fix, the reference writer and item 3 move to v2.37.0, so #268 stays open |
+| W7 | [#267](https://github.com/product-on-purpose/pm-skills/issues/267) remove the About-sync step from `release-please.yml` | claude | **Merged** in [#359](https://github.com/product-on-purpose/pm-skills/pull/359) (`701e16aa`); #267 closed |
+| W8 | [#258](https://github.com/product-on-purpose/pm-skills/issues/258) M-40 phases 1 to 4: three `output.schema.json` files, `pm-lint`, schema checks, convention, upstream proposal draft | claude | Four Codex rounds run; a fifth runs after three fixes (ruling R4). Phase 5 (opening the proposal upstream) stays with the maintainer; the eval-lane schema signal is deferred |
+| W9 | [#224](https://github.com/product-on-purpose/pm-skills/issues/224) typed handoff envelope (R-23, WS-Z8) | - | **Moved to v2.37.0** (ruling R6) |
 
 ## Review and stopping condition
 
@@ -52,6 +52,19 @@ Each built branch (W4, W6, W8, W9) gets a Codex adversarial review against `main
 **Stopping condition, fixed before round one:** a branch is clear when a round returns no critical or important finding. If round 3 still returns one, the branch stops and the maintainer decides. A run that exits 1 or prints "Turn failed" is aborted, not clean, and re-runs.
 
 Runbook G1 then reviews the whole release before the tag.
+
+## Review rulings (2026-12-09)
+
+Every built branch reached its stopping point, so the maintainer ruled each one. The Codex review texts stay in the session that ran them; the findings are summarized here.
+
+| # | Branch | Review history | Ruling |
+|---|---|---|---|
+| R3 | #268 memory validation | Rounds 1 to 3 each found important defects. Each hook-reader fix caused a new regression in the shipped hook | **Cut to the validator alone.** The hook stays as on main, the reference merge helper is removed, and the validator reports where the hook reads a key differently from the YAML. A scoped round 4 confirmed the cut and found two small issues, fixed before merge with no further round |
+| R4 | #258 M-40 | Round 3 confirmed the round-2 fixes and found two parser defects. The fix for them (round 4) introduced three new edge cases | **Fix the three, then one more round** |
+| R5 | F1 ZIP links | Round 3 found a shell-injection path from the manual-dispatch tag input (added in round 2), a byte-order mark from Windows PowerShell 5.1, a 404 URL mismatch, and two scoping issues | **Fix the injection, the byte-order mark and the 404 check; record the two scoping issues in v2.37.0; merge with no further round** |
+| R6 | #224 typed handoff | Not built. Its design source is two sentences, and its trigger asks for a shipped schema family | **Move to v2.37.0**, with a short spec and a ruling on the Handoff block's shape before any build |
+
+The lesson repeats the v2.33.0 G1 one: removing code converged, and authoring fixes for adversarial edge cases kept producing new ones.
 
 ## Release mechanics
 
