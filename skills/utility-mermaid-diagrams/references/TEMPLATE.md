@@ -44,6 +44,7 @@ flowchart TD
 %% MEANING: [Why this diagram exists]
 %% Type: [selected type]
 %% Direction: [TD/LR/BT/RL if applicable]
+    draft["Replace this placeholder"] --> next["with your diagram"]
 ```
 
 ## 6. Validation Checklist

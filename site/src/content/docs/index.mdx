@@ -109,61 +109,11 @@ graph LR
 
 ## Skills by Phase
 
-Each box below is a skill you invoke by name. The six phases trace a product from first research through to post-launch learning, so you can pick the one that matches where your work is right now.
+The six phases trace a product from first research through to post-launch learning. The diagram shows their order, and the table lists the skills you invoke by name in each phase, so you can pick the one that matches where your work is right now.
 
 ```mermaid
-block-beta
-    columns 6
-
-    block:discover["Discover"]:1
-        d1["discover-competitive-analysis"]
-        d2["discover-interview-synthesis"]
-        d3["discover-stakeholder-summary"]
-        d4["discover-journey-map"]
-        d5["discover-market-sizing"]
-    end
-
-    block:define["Define"]:1
-        f1["define-problem-statement"]
-        f2["define-hypothesis"]
-        f3["define-opportunity-tree"]
-        f4["define-jtbd-canvas"]
-        f5["define-prioritization-framework"]
-    end
-
-    block:develop["Develop"]:1
-        v1["develop-solution-brief"]
-        v2["develop-spike-summary"]
-        v3["develop-adr"]
-        v4["develop-design-rationale"]
-    end
-
-    block:deliver["Deliver"]:1
-        l1["deliver-prd"]
-        l2["deliver-user-stories"]
-        l3["deliver-acceptance-criteria"]
-        l4["deliver-edge-cases"]
-        l5["deliver-launch-checklist"]
-        l6["deliver-release-notes"]
-    end
-
-    block:measure["Measure"]:1
-        m1["measure-experiment-design"]
-        m2["measure-instrumentation-spec"]
-        m3["measure-dashboard-requirements"]
-        m4["measure-experiment-results"]
-        m5["measure-okr-grader"]
-        m6["measure-survey-analysis"]
-    end
-
-    block:iterate["Iterate"]:1
-        i1["iterate-retrospective"]
-        i2["iterate-lessons-log"]
-        i3["iterate-refinement-notes"]
-        i4["iterate-pivot-decision"]
-    end
-
-    discover --> define --> develop --> deliver --> measure --> iterate
+flowchart LR
+    discover["Discover"] --> define["Define"] --> develop["Develop"] --> deliver["Deliver"] --> measure["Measure"] --> iterate["Iterate"]
 
     style discover fill:#e7f5ff,stroke:#1971c2,color:#0c2d5e,stroke-width:2px
     style define fill:#e6fcf5,stroke:#0ca678,color:#0a4f3c,stroke-width:2px
@@ -172,6 +122,15 @@ block-beta
     style measure fill:#fff9db,stroke:#e8a317,color:#5e3e00,stroke-width:2px
     style iterate fill:#ffe9ec,stroke:#c2255c,color:#5c0a25,stroke-width:2px
 ```
+
+| Phase | Skills |
+|---|---|
+| [Discover](skills/discover/) | [`discover-competitive-analysis`](skills/discover/discover-competitive-analysis/), [`discover-interview-synthesis`](skills/discover/discover-interview-synthesis/), [`discover-stakeholder-summary`](skills/discover/discover-stakeholder-summary/), [`discover-journey-map`](skills/discover/discover-journey-map/), [`discover-market-sizing`](skills/discover/discover-market-sizing/) |
+| [Define](skills/define/) | [`define-problem-statement`](skills/define/define-problem-statement/), [`define-hypothesis`](skills/define/define-hypothesis/), [`define-opportunity-tree`](skills/define/define-opportunity-tree/), [`define-jtbd-canvas`](skills/define/define-jtbd-canvas/), [`define-prioritization-framework`](skills/define/define-prioritization-framework/) |
+| [Develop](skills/develop/) | [`develop-solution-brief`](skills/develop/develop-solution-brief/), [`develop-spike-summary`](skills/develop/develop-spike-summary/), [`develop-adr`](skills/develop/develop-adr/), [`develop-design-rationale`](skills/develop/develop-design-rationale/) |
+| [Deliver](skills/deliver/) | [`deliver-prd`](skills/deliver/deliver-prd/), [`deliver-user-stories`](skills/deliver/deliver-user-stories/), [`deliver-acceptance-criteria`](skills/deliver/deliver-acceptance-criteria/), [`deliver-edge-cases`](skills/deliver/deliver-edge-cases/), [`deliver-launch-checklist`](skills/deliver/deliver-launch-checklist/), [`deliver-release-notes`](skills/deliver/deliver-release-notes/) |
+| [Measure](skills/measure/) | [`measure-experiment-design`](skills/measure/measure-experiment-design/), [`measure-instrumentation-spec`](skills/measure/measure-instrumentation-spec/), [`measure-dashboard-requirements`](skills/measure/measure-dashboard-requirements/), [`measure-experiment-results`](skills/measure/measure-experiment-results/), [`measure-okr-grader`](skills/measure/measure-okr-grader/), [`measure-survey-analysis`](skills/measure/measure-survey-analysis/) |
+| [Iterate](skills/iterate/) | [`iterate-retrospective`](skills/iterate/iterate-retrospective/), [`iterate-lessons-log`](skills/iterate/iterate-lessons-log/), [`iterate-refinement-notes`](skills/iterate/iterate-refinement-notes/), [`iterate-pivot-decision`](skills/iterate/iterate-pivot-decision/) |
 
 **Beyond the six phases**, three cross-cutting families support the work at every stage:
 
