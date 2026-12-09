@@ -22,6 +22,7 @@
 ## What Is This?
 
 This folder contains 204 sample outputs, decomposing by release cohort as follows (115 pre-v2.15.0 + 45 v2.15.0 Sprint Skills additions + 12 v2.18.0 content-skill additions + 3 v2.23.0 foundation addition + 3 v2.26.0 workflow-builder addition + 18 v2.28.0 foundation addition + 3 v2.29.0 foundation addition + 2 v2.33.0 project-memory pair + 1 v2.33.0 Model Choice sample + 1 Model Trace Capture follow-on sample + 1 Agent Execution Contract follow-on sample):
+
 **Pre-v2.15.0 (115 samples):**
 
 - **75 canonical-thread phase-skill samples** . 3 per thread (storevine / brainshelf / workbench) × 25 phase skills
@@ -177,7 +178,7 @@ For machine-readable per-thread metadata (identity, stage, prompt style, charact
 
 ## Browse by Skill
 
-Each row links to three sample outputs for the same skill, one per thread, with additional variants described below. The foundation-persona skill has expanded coverage: 4 samples per thread (product brief, product detailed, marketing brief, marketing detailed) to demonstrate both modes at both depth levels. And `discover-interview-synthesis` and `deliver-prd` each carry a second Storevine sample, suffixed `_sms-optin`, which together demonstrate the project-memory handoff: the synthesis records its personas, and the PRD written afterward reads them instead of having them pasted in. Read the two Prompt blocks side by side; that contrast is the point of the pair. The Brainshelf instrumentation spec also has a model-trace variant covering diagnostic capture for generated Resurface explanations.
+Each row links to three sample outputs for the same skill, one per thread, with additional variants described below. The foundation-persona skill has expanded coverage: 4 samples per thread (product brief, product detailed, marketing brief, marketing detailed) to demonstrate both modes at both depth levels. And `discover-interview-synthesis` and `deliver-prd` each carry a second Storevine sample, suffixed `_sms-optin`, which together demonstrate the project-memory handoff: the synthesis records its personas, and the PRD written afterward reads them instead of having them pasted in. Read the two Prompt blocks side by side; that contrast is the point of the pair. The Brainshelf instrumentation spec also has a model-trace variant covering diagnostic capture for generated Resurface explanations. The Brainshelf `deliver-prd` sample also has a second sample, suffixed `_send-time-controls`, covering send-time controls and quiet hours and demonstrating the Agent Execution Contract section.
 
 | Phase | Skill | What It Produces | Storevine | Brainshelf | Workbench |
 |-------|-------|-----------------|-----------|------------|-----------|
@@ -317,6 +318,7 @@ The Brainshelf thread follows the PM team building **Resurface**, a contextual m
 | Develop | [adr](develop-adr/sample_develop-adr_brainshelf_topic-matching-model.md) | ADR: OpenAI text-embedding-3-small selected for Resurface topic matching, with the reversal cost of the pgvector index recorded |
 | Develop | [design-rationale](develop-design-rationale/sample_develop-design-rationale_brainshelf_resurface.md) | Email digest + in-app card chosen over push notification for resurface delivery |
 | Deliver | [prd](deliver-prd/sample_deliver-prd_brainshelf_resurface.md) | PRD: Brainshelf Resurface with Apple Mail Privacy handling and privacy review |
+| Deliver | [prd](deliver-prd/sample_deliver-prd_brainshelf_send-time-controls.md) | PRD: Brainshelf send-time controls with quiet hours and an Agent Execution Contract handoff |
 | Deliver | [user-stories](deliver-user-stories/sample_deliver-user-stories_brainshelf_resurface.md) | PM who reads extensively but forgets to revisit saved research |
 | Deliver | [edge-cases](deliver-edge-cases/sample_deliver-edge-cases_brainshelf_resurface.md) | No reading history, paywalled items, quiet hours, locale mismatch |
 | Deliver | [launch-checklist](deliver-launch-checklist/sample_deliver-launch-checklist_brainshelf_resurface.md) | Email opt-in flow, Apple Mail Privacy handling, privacy policy update, App Store review |
