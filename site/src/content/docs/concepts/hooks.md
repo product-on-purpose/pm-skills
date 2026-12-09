@@ -90,7 +90,7 @@ Skills normally start cold: every session you re-supply which phase you are in, 
 
 ### Turning it on
 
-1. **Ignore the file first.** Add `.claude/pm-skills.local.md*` to your project's `.gitignore` before you create it. The trailing `*` also covers the temporary copy a helper may leave next to the file if it is interrupted. It will hold your current initiative, recorded decisions, and paths to internal artifacts, which is not usually content you want in version control, and in a public repository is content you almost certainly do not. Nothing ignores it for you.
+1. **Ignore the file first.** Add `.claude/pm-skills.local.md` to your project's `.gitignore` before you create it. It will hold your current initiative, recorded decisions, and paths to internal artifacts, which is not usually content you want in version control, and in a public repository is content you almost certainly do not. Nothing ignores it for you.
 2. **Create it** with the two keys that do the work:
 
    ```yaml
@@ -193,13 +193,13 @@ The distinction is load-bearing rather than decorative: it is what lets a reader
 
 What that buys is an *instruction*, not a guarantee. Nothing enforces it at runtime: a skill is text an agent follows, the agent chooses its own edit primitive, and the contract validator checks the declaration rather than the resulting file. So the honest position is that two sessions writing the same file are now told how to avoid clobbering each other, and are not prevented from it.
 
-Two checks now cover the written file itself. `scripts/check-memory-state.mjs` validates the shape of a real state file: required fields, the provenance tags, id and `derived_from` consistency (edges must resolve, point only at older entries, and form no cycle), and the top-level keys the hook reader can parse. The validator runs the hook's own config reader over the file and fails when the hook's effective `phase`, `active_initiative` or `memory_auto_append` differs from the YAML value. That catches nested copies of a key and forms the flat reader cannot read, such as a folded `>-` scalar. The hook reads only the root mapping's keys, whatever its indentation. It allows unknown fields, so an older skill cannot be pushed into stripping a newer skill's data.
+`scripts/check-memory-state.mjs` now validates the shape of a real state file: required fields, the provenance tags, id and `derived_from` consistency (edges must resolve, point only at older entries, and form no cycle), and the run-step values. It allows unknown fields, so an older skill cannot be pushed into stripping a newer skill's data.
 
-The validator separates errors from legacy-entry warnings. An entry with no `id`, a non-conforming `id`, or a `path` but no production `hash` is a warning, because the example above predates those fields and stays readable. A bare-counter id, a duplicate id, a malformed hash, or a dangling edge is an error. New writes should carry a conforming `id` and, for a file-backed entry, a `hash`.
+It also reports where the hook reads the file differently from YAML. The hook reader is a flat-scalar matcher, not a YAML parser. The validator names the key as an error when the hook would read `phase`, `active_initiative` or `memory_auto_append` differently from the YAML: for example an indented copy of the key matched before the real one, or a folded `>-` scalar returned as its marker. This detects the hook's weakness. It does not fix it.
 
-`scripts/memory-state-merge.mjs` is a reference implementation of the write discipline (re-read, detect change, insert only the new entry). Its tests prove one thing: a proposal is rejected when another write finished before the re-read, and nothing is lost in that case. They do not prove safety for two writers that both pass the re-read before either replaces the file. The procedure takes no lock, so in that case the second write can drop the first entry. They also do not prove that an agent follows the procedure.
+The validator separates errors from legacy-entry warnings. An entry with no `id`, a non-conforming `id`, or a `path` but no production `hash` is a warning, because the example above predates those fields and stays readable. A bare-counter id, a duplicate id, a malformed hash, or a dangling edge is an error.
 
-The helper refuses, without writing, any layout where it cannot guarantee the result holds the new entry followed by every prior entry (for example an `artifacts` list supplied through a YAML merge key), and any new entry that has a `path` but no production `hash`. On POSIX it preserves the file's mode, owner and group, and refuses if it cannot. On Windows it does not preserve file ACLs: the replacement inherits the folder's ACL. If a write is interrupted, a `pm-skills.local.md.tmp-*` file may remain in `.claude/`. It holds a full copy of the ledger and the original is intact, so delete it.
+**Nothing enforces write discipline at runtime yet.** The validator checks a file after the fact, in CI against fixtures or by hand against your own file. Nothing stops two sessions overwriting each other. A fix for the hook reader and a reference writer that follows the write discipline are planned work.
 
 ## Output-quality checks (advisory CI)
 
