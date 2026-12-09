@@ -25,8 +25,23 @@
 // either renames will both report `written`, and the second rename drops the first
 // entry. No bound on that window is claimed. An agent is also free to ignore this
 // procedure and use its own edit primitive. See concepts/hooks.md.
+//
+// ACCESS METADATA. On POSIX the replacement keeps the original file's mode, uid and gid,
+// and the write is refused (file untouched) if any of the three cannot be reproduced.
+// On Windows file ACLs are NOT preserved: the replacement inherits the folder's ACL.
+//
+// ABANDONED TEMP FILES. The temp file is a sibling named `pm-skills.local.md.tmp-*` and
+// holds a full copy of the ledger. If the process dies between the write and the rename,
+// it stays behind. It is covered by the `.claude/pm-skills.local.md*` ignore rule that
+// concepts/hooks.md prescribes. The original file is intact; delete the leftover.
+//
+// LAYOUTS IT REFUSES. The helper edits the root `artifacts` key as text. Before and
+// after the edit it parses the file and checks the result holds the new entry followed by
+// every prior entry in order, with all other keys unchanged. A layout where that does not
+// hold (a YAML merge key or anchor supplying the list, for example) is refused unwritten.
 
-import { readFileSync, writeFileSync, renameSync, existsSync, statSync, chmodSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, existsSync, statSync, chmodSync, chownSync, unlinkSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { createHash, randomBytes } from 'node:crypto';
 import yaml from 'js-yaml';
 import { validateState, frontmatterText, CONFORMING_ID } from './check-memory-state.mjs';
@@ -97,21 +112,68 @@ export function appendArtifact(file, entry, { baseDigest }) {
   if (typeof entry.id !== 'string' || !CONFORMING_ID.test(entry.id)) {
     return { status: 'invalid', problems: ['a new entry needs a conforming `id` (see newArtifactId)'] };
   }
+  // A new file-backed entry needs its production-time hash; legacy entries only warn.
+  if (entry.path != null && entry.hash === undefined) {
+    return { status: 'invalid', problems: ['a new entry with a `path` needs a production `hash`'] };
+  }
+  const before = parseFrontmatter(current.text);
+  if (before.error) return { status: 'invalid', problems: ['the existing file does not parse: ' + before.error] };
+  const priorList = Array.isArray(before.data.artifacts) ? before.data.artifacts : [];
+  const fm = frontmatterText(current.text);
+  if (priorList.length && !ARTIFACTS_KEY.test(fm)) {
+    return { status: 'invalid', problems: ['the artifact list is not a plain root `artifacts:` key (merge key or anchor); refusing to write'] };
+  }
   const next = insertEntry(current.text, entry);
   const check = validateState(next);
   if (check.problems.length) return { status: 'invalid', problems: check.problems };
 
-  // Owner-only temp file, created exclusively, carrying the original file's mode so the
-  // rename cannot widen who can read a private ledger. Mode bits are a no-op on Windows.
-  const mode = statSync(file).mode & 0o777;
+  // Postcondition: the parsed result is the new entry, then every prior entry in order,
+  // and no other root key changed.
+  const after = parseFrontmatter(next);
+  const wanted = yaml.load(yaml.dump([entry]))[0];
+  const list = Array.isArray(after.data && after.data.artifacts) ? after.data.artifacts : [];
+  const otherKeys = (d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== 'artifacts'));
+  if (after.error || !isDeepStrictEqual(list[0], wanted) || !isDeepStrictEqual(list.slice(1), priorList) ||
+      !isDeepStrictEqual(otherKeys(after.data), otherKeys(before.data))) {
+    return { status: 'invalid', problems: ['the edit would not leave the new entry followed by every prior entry; refusing to write'] };
+  }
+
+  // Replacement keeps the original's access: mode, uid and gid on POSIX (refused if they
+  // cannot be reproduced), mode bits only on Windows. The temp file is created exclusively,
+  // owner-only, so the copy is never more readable than the original at any instant.
+  const orig = statSync(file);
   const tmp = file + '.tmp-' + process.pid + '-' + randomBytes(4).toString('hex');
   try {
     writeFileSync(tmp, next, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
-    chmodSync(tmp, mode); // the create mode is masked by umask; set the exact original mode
+    if (process.platform !== 'win32') {
+      const made = statSync(tmp);
+      if (made.uid !== orig.uid || made.gid !== orig.gid) {
+        try { chownSync(tmp, orig.uid, orig.gid); } catch { /* verified below */ }
+      }
+    }
+    chmodSync(tmp, orig.mode & 0o777); // creation mode is masked by umask; set the exact mode
+    if (process.platform !== 'win32') {
+      const got = statSync(tmp);
+      if (got.uid !== orig.uid || got.gid !== orig.gid || (got.mode & 0o777) !== (orig.mode & 0o777)) {
+        unlinkSync(tmp);
+        return { status: 'invalid', problems: ['could not reproduce the original file owner, group and mode; refusing to write'] };
+      }
+    }
     renameSync(tmp, file); // atomic replace on one volume: a reader never sees half a file
   } catch (err) {
     try { unlinkSync(tmp); } catch { /* temp never created or already gone */ }
     throw err;
   }
   return { status: 'written', digest: digestOf(next), warnings: check.warnings };
+}
+
+function parseFrontmatter(text) {
+  const fm = frontmatterText(text);
+  if (fm === null) return { data: {}, error: 'no frontmatter' };
+  try {
+    const d = yaml.load(fm);
+    return { data: d && typeof d === 'object' && !Array.isArray(d) ? d : {} };
+  } catch (e) {
+    return { data: {}, error: String(e.message).split('\n')[0] };
+  }
 }

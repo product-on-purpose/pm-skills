@@ -9,8 +9,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import yaml from 'js-yaml';
-import { getField } from '../hooks/lib/frontmatter.mjs';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync, statSync, chmodSync } from 'node:fs';
+import { getField, splitFrontmatter } from '../hooks/lib/frontmatter.mjs';
+import { parseLocalConfig, isAutoAppendEnabled } from '../hooks/lib/local-config.mjs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync, statSync, chmodSync, chownSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -215,9 +217,12 @@ test('a nested memory_auto_append true never disagrees with the top-level value 
 
 test('the validator catches the old indented-match hook behavior as an opt-in mismatch', () => {
   // `legacy` reproduces the pre-fix reader, which matched an indented key.
-  const legacy = (fm, key) => getField(fm, key);
+  const legacy = (text) => {
+    const v = getField(splitFrontmatter(text), 'memory_auto_append');
+    return v === null ? {} : { memory_auto_append: v === 'true' };
+  };
   for (const f of ['valid-nested-auto-append-top-false.md', 'valid-nested-auto-append-absent.md']) {
-    assert.ok(has(validateState(fixture(f), { readHookField: legacy }), /the hook reads true/), f);
+    assert.ok(has(validateState(fixture(f), { parseConfig: legacy }), /the hook reads true/), f);
   }
 });
 
@@ -297,5 +302,81 @@ test('POSIX: replacing a 0600 ledger keeps it 0600', { skip: process.platform ==
     assert.equal(appendArtifact(ws.file, entry('deliver-prd', 'a-20260808-1234'), { baseDigest: snap.digest }).status, 'written');
     assert.equal(statSync(ws.file).mode & 0o777, 0o600);
     assert.deepEqual(readdirSync(path.dirname(ws.file)), ['pm-skills.local.md'], 'no temp file left behind');
+  } finally { ws.done(); }
+});
+
+// ---- Review round 2 additions ---------------------------------------------------------
+
+test('a uniformly indented root reads the same in the hook and the validator, opt-in first or later', () => {
+  for (const f of ['valid-indented-root-optin-first.md', 'valid-indented-root-optin-later.md']) {
+    const text = fixture(f);
+    assert.deepEqual(validateState(text).problems, [], f);
+    const cfg = parseLocalConfig(text);
+    assert.equal(isAutoAppendEnabled(cfg), true, f);
+    assert.equal(cfg.guardrails, true, f);
+    assert.equal(cfg.phase_router, 'off', f);
+  }
+});
+
+test('folded phase and initiative are reported as unreadable by the hook, not claimed readable', () => {
+  assert.ok(has(validateState(fixture('malformed-folded-phase.md')), /`phase` is "deliver" in the YAML but the hook reads null.*cannot read this form/));
+  assert.ok(has(validateState(fixture('malformed-folded-initiative.md')), /`active_initiative` is .*cannot read this form/));
+});
+
+test('an artifact list supplied by a merge key is refused and the file is left byte-identical', () => {
+  const base = '---\nschema: 1\ndefaults: &d\n  artifacts:\n    - id: a-20260801-0001\n      skill: s\n      title: "kept"\n      produced: 2026-08-01\n      provenance: decision\n<<: *d\n---\n\nbody\n';
+  assert.deepEqual(validateState(base).problems, [], 'the merge-key file is itself valid');
+  const ws = workspace(base);
+  try {
+    const snap = readSnapshot(ws.file);
+    const r = appendArtifact(ws.file, entry('deliver-prd', 'a-20260808-abcd'), { baseDigest: snap.digest });
+    assert.equal(r.status, 'invalid');
+    assert.equal(readFileSync(ws.file, 'utf8'), base);
+  } finally { ws.done(); }
+});
+
+test('a new entry with a path and no production hash is refused; the file is unchanged', () => {
+  const ws = workspace(fixture('valid-minimal.md'));
+  try {
+    const snap = readSnapshot(ws.file);
+    const r = appendArtifact(ws.file, { ...entry('deliver-prd', 'a-20260808-abcd'), path: 'docs/x.md' }, { baseDigest: snap.digest });
+    assert.equal(r.status, 'invalid');
+    assert.match(r.problems[0], /production `hash`/);
+    assert.equal(readFileSync(ws.file, 'utf8'), snap.text);
+    const ok = appendArtifact(ws.file, { ...entry('deliver-prd', 'a-20260808-abcd'), path: 'docs/x.md', hash: 'sha256:' + 'd'.repeat(64) }, { baseDigest: snap.digest });
+    assert.equal(ok.status, 'written');
+  } finally { ws.done(); }
+});
+
+test('POSIX: a 0640 ledger keeps mode 0640 and its group when replaced', { skip: process.platform === 'win32' }, () => {
+  const ws = workspace(fixture('valid-minimal.md'));
+  try {
+    chmodSync(ws.file, 0o640);
+    const other = (process.getgroups ? process.getgroups() : []).find((g) => g !== process.getgid());
+    if (other !== undefined) { try { chownSync(ws.file, process.getuid(), other); } catch { /* group not assignable */ } }
+    const before = statSync(ws.file);
+    const snap = readSnapshot(ws.file);
+    assert.equal(appendArtifact(ws.file, entry('deliver-prd', 'a-20260808-5678'), { baseDigest: snap.digest }).status, 'written');
+    const after = statSync(ws.file);
+    assert.equal(after.mode & 0o777, 0o640);
+    assert.equal(after.uid, before.uid);
+    assert.equal(after.gid, before.gid);
+  } finally { ws.done(); }
+});
+
+test('the documented ignore rule covers both the ledger and an abandoned temp sibling', (t) => {
+  const doc = readFileSync(path.join(path.dirname(FIX), '..', '..', 'site', 'src', 'content', 'docs', 'concepts', 'hooks.md'), 'utf8');
+  const rule = /Add `(\.claude\/pm-skills\.local\.md[^`]*)` to your project's `\.gitignore`/.exec(doc);
+  assert.ok(rule, 'hooks.md must state the ignore rule');
+  const ws = workspace(fixture('valid-minimal.md'));
+  try {
+    try { execFileSync('git', ['init', '-q'], { cwd: ws.root }); } catch { t.skip('git not available'); return; }
+    writeFileSync(path.join(ws.root, '.gitignore'), rule[1] + '\n', 'utf8');
+    const snap = readSnapshot(ws.file);
+    const tmpName = 'pm-skills.local.md.tmp-' + process.pid + '-deadbeef'; // the pattern appendArtifact uses
+    writeFileSync(path.join(ws.root, '.claude', tmpName), snap.text, 'utf8');
+    for (const name of ['pm-skills.local.md', tmpName]) {
+      execFileSync('git', ['check-ignore', '-q', '.claude/' + name], { cwd: ws.root }); // exit 1 would throw
+    }
   } finally { ws.done(); }
 });

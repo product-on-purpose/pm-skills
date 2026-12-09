@@ -34,10 +34,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import { PROVENANCE_TAGS } from './check-memory-contracts.mjs';
-import { getField, topLevelOnly } from '../hooks/lib/frontmatter.mjs';
+import { parseLocalConfig, memoryPhase, activeInitiative, isAutoAppendEnabled } from '../hooks/lib/local-config.mjs';
 
-// The hook's own read of a key: top-level lines only, exactly as local-config.mjs does.
-const hookField = (fmText, key) => getField(topLevelOnly(fmText), key);
 // A conforming new id: date prefix plus random suffix, a ULID, or a UUID.
 export const CONFORMING_ID = /^(a-\d{8}-[0-9a-z]{4,}|[0-9A-HJKMNP-TV-Z]{26}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
@@ -64,7 +62,7 @@ const isDate = (v) => v instanceof Date || (typeof v === 'string' && ISO_DATE.te
  * Validate state-file text. Returns { problems: string[], unknownTop: string[],
  * unknownEntryFields: string[] }. Pure; never throws.
  */
-export function validateState(fileText, { readHookField = hookField } = {}) {
+export function validateState(fileText, { parseConfig = parseLocalConfig } = {}) {
   const problems = [];
   // `warnings` are legacy-entry notices: the entry predates the ledger fields (stable id,
   // production hash), stays readable, and is not an error. New writes should not add them.
@@ -108,18 +106,28 @@ export function validateState(fileText, { readHookField = hookField } = {}) {
     problems.push('nested `memory.auto_append` is not read by the hook; use the flat `memory_auto_append` key');
   }
 
-  // Hook-reader parity: the hook sees flat top-level scalars only. A key the YAML parser
-  // holds as a scalar but the hook reader cannot find would be silently treated as unset.
-  for (const key of ['phase', 'active_initiative']) {
-    const v = data[key];
-    if (v !== undefined && v !== null && readHookField(fmText, key) === null) {
-      problems.push('`' + key + '` is set but the hook reader cannot read it (not a flat top-level scalar)');
-    }
+  // Hook-reader parity. The installed hook's own text-to-config function reads the file,
+  // and its EFFECTIVE phase, initiative and opt-in are compared with the YAML values run
+  // through the same normalizers. Unset on both sides agrees. A difference means the hook
+  // would act on something other than what the file says, for example a folded scalar
+  // (`phase: >-`) whose marker the flat reader returns as the value.
+  const hookCfg = parseConfig(fileText);
+  const yamlPhase = memoryPhase({ phase: data.phase });
+  const hookPhase = memoryPhase(hookCfg);
+  if (yamlPhase !== hookPhase) {
+    problems.push('`phase` is ' + JSON.stringify(yamlPhase) + ' in the YAML but the hook reads ' + JSON.stringify(hookPhase) +
+      '; the hook cannot read this form');
   }
-  // The opt-in switch is compared by EFFECTIVE value, absent key included (absent = off).
-  // A disagreement means the hook would write when the file says it should not, or the reverse.
+  const yamlInit = activeInitiative({ active_initiative: data.active_initiative });
+  const hookInit = activeInitiative(hookCfg);
+  if (yamlInit !== hookInit) {
+    problems.push('`active_initiative` is ' + JSON.stringify(yamlInit) + ' in the YAML but the hook reads ' + JSON.stringify(hookInit) +
+      '; the hook cannot read this form');
+  }
+  // The opt-in switch: absent reads as off on both sides. A disagreement means the hook
+  // would write when the file says it should not, or the reverse.
   const yamlAuto = data.memory_auto_append === true;
-  const hookAuto = readHookField(fmText, 'memory_auto_append') === 'true';
+  const hookAuto = isAutoAppendEnabled(hookCfg);
   if (yamlAuto !== hookAuto) {
     problems.push('`memory_auto_append` is ' + yamlAuto + ' in the YAML but the hook reads ' + hookAuto +
       '; an indented or nested copy of the key is being matched');
