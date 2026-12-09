@@ -54,6 +54,7 @@ The R1 re-test below predates the measurement hold. The best-in-class ruling of 
 | G5 | ZIP verifier route inventory | The verifier bundled in the ZIP checks routes against `scripts/route-manifest.txt` plus a content fallback that needs the site source, so it can disagree with CI. Ship the route inventory the release was verified against. `route-manifest.txt` also lacks the v2.32 to v2.35 release pages |
 | G6 | ZIP absent-target exemption scope | The check skips all of `library/skill-output-samples/` and skill `EXAMPLE.md` and `TEMPLATE.md` files. Narrow it to illustrative destinations, so catalog entries and companion files are checked |
 | G7 | `agents/pm-skill-auditor.md` | Line 43 tells users to run `scripts/pre-tag-validate.sh`, which works only in a checkout, not in an unzipped release |
+| G8 | `pm-lint` Markdown parser | Replace the line-based scanner in `scripts/pm-lint.mjs` with micromark or remark. Five review rounds on hand patches did not converge. The cases listed as known limits in `docs/internal/output-schema-convention.md` become the first tests |
 
 ## C. Open from earlier cycles
 
