@@ -34,7 +34,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import { PROVENANCE_TAGS } from './check-memory-contracts.mjs';
-import { getField } from '../hooks/lib/frontmatter.mjs';
+import { getField, topLevelOnly } from '../hooks/lib/frontmatter.mjs';
+
+// The hook's own read of a key: top-level lines only, exactly as local-config.mjs does.
+const hookField = (fmText, key) => getField(topLevelOnly(fmText), key);
+// A conforming new id: date prefix plus random suffix, a ULID, or a UUID.
+export const CONFORMING_ID = /^(a-\d{8}-[0-9a-z]{4,}|[0-9A-HJKMNP-TV-Z]{26}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 export const PHASES = ['discover', 'define', 'develop', 'deliver', 'measure', 'iterate'];
 export const RUN_RESULTS = ['PRODUCED', 'EMPTY', 'FAILED', 'SKIPPED-MANUAL'];
@@ -59,9 +64,12 @@ const isDate = (v) => v instanceof Date || (typeof v === 'string' && ISO_DATE.te
  * Validate state-file text. Returns { problems: string[], unknownTop: string[],
  * unknownEntryFields: string[] }. Pure; never throws.
  */
-export function validateState(fileText) {
+export function validateState(fileText, { readHookField = hookField } = {}) {
   const problems = [];
-  const out = { problems, unknownTop: [], unknownEntryFields: [] };
+  // `warnings` are legacy-entry notices: the entry predates the ledger fields (stable id,
+  // production hash), stays readable, and is not an error. New writes should not add them.
+  const warnings = [];
+  const out = { problems, warnings, unknownTop: [], unknownEntryFields: [] };
 
   const fmText = frontmatterText(fileText);
   if (fmText === null) {
@@ -100,13 +108,21 @@ export function validateState(fileText) {
     problems.push('nested `memory.auto_append` is not read by the hook; use the flat `memory_auto_append` key');
   }
 
-  // Hook-reader parity: the hook sees flat scalars only. A key the YAML parser holds as a
-  // scalar but the hook reader cannot find would be silently treated as unset.
-  for (const key of ['phase', 'active_initiative', 'memory_auto_append']) {
+  // Hook-reader parity: the hook sees flat top-level scalars only. A key the YAML parser
+  // holds as a scalar but the hook reader cannot find would be silently treated as unset.
+  for (const key of ['phase', 'active_initiative']) {
     const v = data[key];
-    if (v !== undefined && v !== null && getField(fmText, key) === null) {
+    if (v !== undefined && v !== null && readHookField(fmText, key) === null) {
       problems.push('`' + key + '` is set but the hook reader cannot read it (not a flat top-level scalar)');
     }
+  }
+  // The opt-in switch is compared by EFFECTIVE value, absent key included (absent = off).
+  // A disagreement means the hook would write when the file says it should not, or the reverse.
+  const yamlAuto = data.memory_auto_append === true;
+  const hookAuto = readHookField(fmText, 'memory_auto_append') === 'true';
+  if (yamlAuto !== hookAuto) {
+    problems.push('`memory_auto_append` is ' + yamlAuto + ' in the YAML but the hook reads ' + hookAuto +
+      '; an indented or nested copy of the key is being matched');
   }
 
   const ids = new Map();
@@ -136,7 +152,15 @@ export function validateState(fileText) {
           if (typeof e.id !== 'string' || !e.id || /\s/.test(e.id)) problems.push(where + '.id must be a non-empty string without spaces');
           else if (/^a-\d+$/.test(e.id)) problems.push(where + '.id `' + e.id + '` is a bare counter; use a date prefix plus a random suffix');
           else if (ids.has(e.id)) problems.push(where + '.id `' + e.id + '` duplicates artifacts[' + ids.get(e.id) + ']');
-          else ids.set(e.id, i);
+          else {
+            ids.set(e.id, i);
+            if (!CONFORMING_ID.test(e.id)) warnings.push(where + ': legacy entry, id `' + e.id + '` is not a date-prefixed, ULID, or UUID id');
+          }
+        } else {
+          warnings.push(where + ': legacy entry, no `id`, so no other entry can point at it');
+        }
+        if (e.path != null && e.hash === undefined) {
+          warnings.push(where + ': legacy entry, `path` is set but there is no production `hash`, so later edits cannot be detected');
         }
         if (e.hash !== undefined) {
           if (typeof e.hash !== 'string' || !HASH.test(e.hash)) problems.push(where + '.hash must look like sha256:<64 hex characters>');
@@ -158,7 +182,9 @@ export function validateState(fileText) {
         for (const t of e.derived_from) {
           if (typeof t !== 'string') continue;
           if (!ids.has(t)) problems.push('artifacts[' + i + '].derived_from names `' + t + '`, which is not an artifact id in this file (dangling edge)');
-          else if (e.id === t) problems.push('artifacts[' + i + '].derived_from names itself');
+          else if (ids.get(t) === i) problems.push('artifacts[' + i + '].derived_from names itself');
+          // The list is newest first, so a source must sit LATER in the list than its consumer.
+          else if (ids.get(t) < i) problems.push('artifacts[' + i + '].derived_from names `' + t + '`, a newer entry (forward edge)');
         }
         if (typeof e.id === 'string') graph.set(e.id, e.derived_from.filter((t) => typeof t === 'string' && ids.has(t)));
       }
@@ -221,6 +247,7 @@ function main() {
       const extra = r.unknownTop.length + r.unknownEntryFields.length;
       console.log('PASS ' + f + (extra ? ' (' + extra + ' unknown field(s) preserved, not judged)' : ''));
     }
+    for (const w of r.warnings) console.log('  warning: ' + w);
   }
   process.exit(failed ? 1 : 0);
 }

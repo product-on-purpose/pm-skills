@@ -16,16 +16,23 @@
 //        - otherwise inserts ONLY the new entry as text, leaving every other byte alone
 //        - refuses to write a result the shape validator would reject
 //
-// WHAT IT DOES NOT DO. It takes no lock. Between the digest comparison and the rename
-// another process can still write, so this narrows the lost-update window from "the whole
-// human pause" to "microseconds"; it does not close it. An agent is also free to ignore
-// this procedure and use its own edit primitive. See concepts/hooks.md.
+// WHAT IT GUARANTEES, exactly. A proposal is rejected when another write COMPLETED
+// before this call's re-read. That covers the long human pause between proposal and
+// confirmation, which is the realistic case.
+//
+// WHAT IT DOES NOT GUARANTEE. It takes no lock and does not serialize the re-read
+// through the replacement. Two writers that both finish the digest comparison before
+// either renames will both report `written`, and the second rename drops the first
+// entry. No bound on that window is claimed. An agent is also free to ignore this
+// procedure and use its own edit primitive. See concepts/hooks.md.
 
-import { readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, existsSync, statSync, chmodSync, unlinkSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
-import { validateState, frontmatterText } from './check-memory-state.mjs';
+import yaml from 'js-yaml';
+import { validateState, frontmatterText, CONFORMING_ID } from './check-memory-state.mjs';
 
-const ARTIFACTS_KEY = /^artifacts:[ \t]*(\[\s*\])?[ \t]*$/m;
+// Matches `artifacts:`, `artifacts: []`, and either with a trailing `# comment`.
+const ARTIFACTS_KEY = /^artifacts:([ \t]*\[\s*\])?([ \t]*#.*)?[ \t]*$/m;
 
 export function digestOf(text) {
   return 'sha256:' + createHash('sha256').update(text).digest('hex');
@@ -44,19 +51,12 @@ export function newArtifactId(date = new Date()) {
   return 'a-' + ymd + '-' + randomBytes(3).toString('hex');
 }
 
-const q = (s) => JSON.stringify(String(s)); // a JSON string is a valid YAML double-quoted scalar
-const scalar = (v) => (typeof v === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? q(v) : String(v));
-
-/** Render one entry as YAML list-item lines (no trailing newline). */
+/** Render one entry as YAML list-item lines (no trailing newline), via js-yaml so nested
+ *  mappings, typed arrays, booleans and numbers round-trip to what the caller supplied. */
 export function renderEntry(entry, indent = 2) {
   const pad = ' '.repeat(indent);
-  const lines = [];
-  Object.entries(entry).forEach(([k, v], idx) => {
-    const lead = idx === 0 ? pad + '- ' : pad + '  ';
-    if (Array.isArray(v)) lines.push(lead + k + ': [' + v.map((x) => q(x)).join(', ') + ']');
-    else lines.push(lead + k + ': ' + scalar(v));
-  });
-  return lines;
+  const dumped = yaml.dump([entry], { lineWidth: -1, noRefs: true }).replace(/\n$/, '');
+  return dumped.split('\n').map((l) => pad + l);
 }
 
 /** Insert an entry into the file text, newest first. Pure text surgery: every byte outside
@@ -77,27 +77,41 @@ export function insertEntry(text, entry) {
   const firstItem = /^\r?\n([ \t]*)- /.exec(rest);
   const indent = firstItem ? firstItem[1].length : 2;
   const lines = renderEntry(entry, indent).join(eol);
-  if (m[1]) { // `artifacts: []` becomes a block list
+  if (m[1]) { // `artifacts: []` becomes a block list; a trailing comment is kept
     const keyStart = fmStart + m.index;
-    return text.slice(0, keyStart) + 'artifacts:' + eol + lines + text.slice(keyEnd);
+    return text.slice(0, keyStart) + 'artifacts:' + (m[2] || '') + eol + lines + text.slice(keyEnd);
   }
   return text.slice(0, keyEnd) + eol + lines + rest;
 }
 
 /**
  * Append one entry using the re-read / detect / merge procedure.
- * Returns { status: 'written', digest } | { status: 'changed', current } |
+ * Returns { status: 'written', digest, warnings } | { status: 'changed', current } |
  *         { status: 'no-state-file' } | { status: 'invalid', problems }.
+ * A NEW write must carry a conforming `id`; legacy entries already in the file are left alone.
  */
 export function appendArtifact(file, entry, { baseDigest }) {
   const current = readSnapshot(file);
   if (current === null) return { status: 'no-state-file' };
   if (current.digest !== baseDigest) return { status: 'changed', current };
+  if (typeof entry.id !== 'string' || !CONFORMING_ID.test(entry.id)) {
+    return { status: 'invalid', problems: ['a new entry needs a conforming `id` (see newArtifactId)'] };
+  }
   const next = insertEntry(current.text, entry);
   const check = validateState(next);
   if (check.problems.length) return { status: 'invalid', problems: check.problems };
-  const tmp = file + '.tmp-' + process.pid;
-  writeFileSync(tmp, next, 'utf8');
-  renameSync(tmp, file); // atomic replace on one volume: a reader never sees half a file
-  return { status: 'written', digest: digestOf(next) };
+
+  // Owner-only temp file, created exclusively, carrying the original file's mode so the
+  // rename cannot widen who can read a private ledger. Mode bits are a no-op on Windows.
+  const mode = statSync(file).mode & 0o777;
+  const tmp = file + '.tmp-' + process.pid + '-' + randomBytes(4).toString('hex');
+  try {
+    writeFileSync(tmp, next, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+    chmodSync(tmp, mode); // the create mode is masked by umask; set the exact original mode
+    renameSync(tmp, file); // atomic replace on one volume: a reader never sees half a file
+  } catch (err) {
+    try { unlinkSync(tmp); } catch { /* temp never created or already gone */ }
+    throw err;
+  }
+  return { status: 'written', digest: digestOf(next), warnings: check.warnings };
 }

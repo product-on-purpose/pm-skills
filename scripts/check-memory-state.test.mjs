@@ -8,7 +8,9 @@
 // writing at the same instant are safe. Nothing in this repo writes the state file.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
+import yaml from 'js-yaml';
+import { getField } from '../hooks/lib/frontmatter.mjs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync, statSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -201,4 +203,99 @@ test('generated ids carry a date prefix and a random suffix, never a bare counte
   const a = newArtifactId(new Date('2026-08-07T12:00:00Z'));
   assert.match(a, /^a-20260807-[0-9a-f]{6}$/);
   assert.notEqual(a, newArtifactId(new Date('2026-08-07T12:00:00Z')));
+});
+
+// ---- Review round 1 additions ---------------------------------------------------------
+
+test('a nested memory_auto_append true never disagrees with the top-level value the hook reads', () => {
+  for (const f of ['valid-nested-auto-append-top-false.md', 'valid-nested-auto-append-absent.md']) {
+    assert.deepEqual(validateState(fixture(f)).problems, [], f);
+  }
+});
+
+test('the validator catches the old indented-match hook behavior as an opt-in mismatch', () => {
+  // `legacy` reproduces the pre-fix reader, which matched an indented key.
+  const legacy = (fm, key) => getField(fm, key);
+  for (const f of ['valid-nested-auto-append-top-false.md', 'valid-nested-auto-append-absent.md']) {
+    assert.ok(has(validateState(fixture(f), { readHookField: legacy }), /the hook reads true/), f);
+  }
+});
+
+test('legacy entries warn, distinctly from errors, and never fail the file', () => {
+  const r = validateState(fixture('valid-legacy-entries.md'));
+  assert.deepEqual(r.problems, []);
+  assert.ok(r.warnings.some((w) => /no `id`/.test(w)));
+  assert.ok(r.warnings.some((w) => /no production `hash`/.test(w)));
+  assert.ok(r.warnings.some((w) => /id `draft` is not/.test(w)));
+  assert.deepEqual(validateState(fixture('valid-ledger.md')).warnings, []);
+});
+
+test('a forward derived_from edge with no cycle is rejected on its own', () => {
+  const r = validateState(fixture('malformed-forward-edge.md'));
+  assert.equal(r.problems.length, 1);
+  assert.match(r.problems[0], /forward edge/);
+});
+
+test('every orchestrator outcome in the spec is accepted', () => {
+  assert.deepEqual(validateState(fixture('valid-runs-outcomes.md')).problems, []);
+});
+
+test('an invalid step_status is rejected independently of result', () => {
+  const bad = fixture('valid-runs-outcomes.md').replace('step_status: STOP', 'step_status: HALTED');
+  const r = validateState(bad);
+  assert.equal(r.problems.length, 1);
+  assert.match(r.problems[0], /step_status must be one of/);
+});
+
+const COMMENTED_EMPTY = '---\nschema: 1\nartifacts: [] # newest first\n---\n\nbody\n';
+const COMMENTED_FULL = '---\nschema: 1\nartifacts: # newest first\n  - id: a-20260801-0001\n    skill: s\n    title: "kept"\n    produced: 2026-08-01\n    provenance: decision\n---\n\nbody\n';
+
+test('appending to a commented empty or populated artifacts list keeps the comment and the entries', () => {
+  for (const [base, expectIds] of [[COMMENTED_EMPTY, ['a-20260808-ffff']], [COMMENTED_FULL, ['a-20260808-ffff', 'a-20260801-0001']]]) {
+    const ws = workspace(base);
+    try {
+      const snap = readSnapshot(ws.file);
+      const r = appendArtifact(ws.file, entry('deliver-prd', 'a-20260808-ffff'), { baseDigest: snap.digest });
+      assert.equal(r.status, 'written', JSON.stringify(r));
+      const after = readFileSync(ws.file, 'utf8');
+      assert.ok(after.includes('# newest first'));
+      assert.equal((after.match(/^artifacts:/gm) || []).length, 1, 'no second artifacts key');
+      assert.deepEqual(idsIn(after), expectIds);
+    } finally { ws.done(); }
+  }
+});
+
+test('nested mappings and typed arrays in a new entry round-trip to what the caller supplied', () => {
+  const ws = workspace(fixture('valid-minimal.md'));
+  try {
+    const extra = { review: { approved: true, by: ['a', 'b'] }, scores: [1, 2.5], flag: false, note: 'has: colon # and hash' };
+    const snap = readSnapshot(ws.file);
+    const e = { ...entry('deliver-prd', 'a-20260808-9999'), ...extra };
+    assert.equal(appendArtifact(ws.file, e, { baseDigest: snap.digest }).status, 'written');
+    const text = readFileSync(ws.file, 'utf8');
+    const back = yaml.load(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)[1]).artifacts[0];
+    for (const [k, v] of Object.entries(extra)) assert.deepEqual(back[k], v, k);
+  } finally { ws.done(); }
+});
+
+test('a new write without a conforming id is refused', () => {
+  const ws = workspace(fixture('valid-minimal.md'));
+  try {
+    const snap = readSnapshot(ws.file);
+    for (const id of [undefined, 'draft', 'a-0001']) {
+      const r = appendArtifact(ws.file, { ...entry('x', id), id }, { baseDigest: snap.digest });
+      assert.equal(r.status, 'invalid');
+    }
+  } finally { ws.done(); }
+});
+
+test('POSIX: replacing a 0600 ledger keeps it 0600', { skip: process.platform === 'win32' }, () => {
+  const ws = workspace(fixture('valid-minimal.md'));
+  try {
+    chmodSync(ws.file, 0o600);
+    const snap = readSnapshot(ws.file);
+    assert.equal(appendArtifact(ws.file, entry('deliver-prd', 'a-20260808-1234'), { baseDigest: snap.digest }).status, 'written');
+    assert.equal(statSync(ws.file).mode & 0o777, 0o600);
+    assert.deepEqual(readdirSync(path.dirname(ws.file)), ['pm-skills.local.md'], 'no temp file left behind');
+  } finally { ws.done(); }
 });
