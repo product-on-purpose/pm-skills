@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pm-skills:output-schema:measure-experiment-design",
+  "title": "pm-skills experiment design output contract",
+  "description": "Lenient v1 contract (OQ-1 = B): the required top-level sections of the measure-experiment-design TEMPLATE.md, in template order. Subsections are free-form.",
+  "schema_version": "1.0.0",
+  "type": "object",
+  "required": [
+    "sections"
+  ],
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "sections": {
+      "type": "object",
+      "required": [
+        "Overview",
+        "Hypothesis",
+        "Background",
+        "Variants",
+        "Metrics",
+        "Sample Size & Duration",
+        "Audience Targeting",
+        "Success Criteria",
+        "Risks & Mitigations",
+        "Implementation Notes",
+        "References"
+      ],
+      "properties": {
+        "Overview": {
+          "$ref": "#/$defs/section"
+        },
+        "Hypothesis": {
+          "$ref": "#/$defs/section"
+        },
+        "Background": {
+          "$ref": "#/$defs/section"
+        },
+        "Variants": {
+          "$ref": "#/$defs/section"
+        },
+        "Metrics": {
+          "$ref": "#/$defs/section"
+        },
+        "Sample Size & Duration": {
+          "$ref": "#/$defs/section"
+        },
+        "Audience Targeting": {
+          "$ref": "#/$defs/section"
+        },
+        "Success Criteria": {
+          "$ref": "#/$defs/section"
+        },
+        "Risks & Mitigations": {
+          "$ref": "#/$defs/section"
+        },
+        "Implementation Notes": {
+          "$ref": "#/$defs/section"
+        },
+        "References": {
+          "$ref": "#/$defs/section"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "section": {
+      "description": "One \"## \" section of the artifact, as mapped by scripts/pm-lint.mjs. A required section must have text.",
+      "type": "object",
+      "required": [
+        "line",
+        "text",
+        "items",
+        "subsections"
+      ],
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subsections": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

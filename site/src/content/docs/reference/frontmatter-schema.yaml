@@ -140,6 +140,15 @@ schema:
         type: string
         description: |
           Skill creator or maintainer identifier.
+      output_schema:
+        type: string
+        pattern: "^[A-Za-z0-9._-]+\\.json$"
+        description: |
+          Optional. File name of the skill's JSON Schema output contract, relative
+          to the skill's references/ folder (convention: output.schema.json).
+          Absent means the skill declares no schema. Checked by
+          scripts/check-schema-validity.mjs; artifacts are checked by
+          scripts/pm-lint.mjs.
 
   examples:
     domain_skill: |
