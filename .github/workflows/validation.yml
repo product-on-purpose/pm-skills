@@ -499,7 +499,6 @@ jobs:
           node --test scripts/check-memory-contracts.test.mjs
           node scripts/check-memory-contracts.mjs
 
-
       - name: Check validator-inventory parity (enforcing; bash/pwsh/CI vs manifest)
         # The release gate has three hand-maintained SHELL-validator inventories:
         # pre-tag-validate.sh, pre-tag-validate.ps1, and this workflow. They drifted
