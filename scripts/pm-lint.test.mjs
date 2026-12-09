@@ -6,7 +6,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mapArtifact, extractSampleOutput, lintText, lintFile, loadSkillSchema, REPO_ROOT } from './pm-lint.mjs';
+import { mapArtifact, extractSampleOutput, lintText, lintFile, loadSkillSchema, scanLines, frontmatterProblem, REPO_ROOT } from './pm-lint.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VALID = path.join(HERE, 'fixtures', 'pm-lint', 'prd-valid.md');
@@ -192,9 +192,57 @@ test('frontmatter that cannot become JSON is a finding, with and without --dump'
   const dumped = cli(`--root=${root}`, '--skill=demo', `--artifact=${file}`, '--dump');
   assert.equal(plain.code, 1, plain.out + plain.err);
   assert.equal(dumped.code, 1, dumped.out + dumped.err);
-  assert.match(plain.out, /cyc\.md:1: frontmatter cannot be represented as JSON/);
-  assert.match(dumped.err, /frontmatter cannot be represented as JSON/);
+  assert.match(plain.out, /cyc\.md:1: frontmatter contains a recursive YAML alias/);
+  assert.match(dumped.err, /frontmatter contains a recursive YAML alias/);
   assert.ok(JSON.parse(dumped.out).sections.One, 'stdout is still pure JSON');
+});
+
+// ---- regressions from the third adversarial review ----
+
+test('an unterminated comment before a required section fails at the comment line', () => {
+  const { schema } = loadSkillSchema(REPO_ROOT, 'deliver-prd');
+  const text = readFileSync(VALID, 'utf8').replace(/\r\n/g, '\n').replace('## Scope\n', '<!--\n## Scope\n');
+  const line = text.split('\n').indexOf('<!--') + 1;
+  const d = lintText(schema, text).diagnostics;
+  assert.ok(d.some((x) => x.line === line && /unterminated HTML comment/.test(x.message)), JSON.stringify(d));
+  assert.ok(d.some((x) => /missing required section "## Scope"/.test(x.message)), 'the hidden Scope is not credited');
+});
+
+test('comment markers inside a fenced example are literal text', () => {
+  const { schema } = loadSkillSchema(REPO_ROOT, 'deliver-prd');
+  const text = readFileSync(VALID, 'utf8').replace(/\r\n/g, '\n').replace('- Save, rename and delete a search', '```html\n<!-- example -->\n<!--\n```\n\n- Save, rename and delete a search');
+  assert.deepEqual(lintText(schema, text).diagnostics, [], 'an unclosed marker inside a fence is not an unterminated comment');
+  const o = mapArtifact('# T\n## A\n```\n<!-- keep -->\n```\n');
+  assert.ok(o.sections.A.text.includes('<!-- keep -->'));
+});
+
+test('scanLines handles same-line comments, multi-line comments and a fence marker inside a comment', () => {
+  const { visible, unterminated } = scanLines(['a <!-- x --> b', '<!--', '```', '-->', 'c']);
+  assert.deepEqual(visible, ['a  b', '', '', '', 'c']);
+  assert.equal(unterminated, null);
+  assert.equal(scanLines(['ok', 'x <!-- never closed', 'y']).unterminated, 1);
+});
+
+test('a compact shared-alias frontmatter graph over the size bound is a quick line-1 finding, with and without --dump', () => {
+  const root = demoRoot('1.0.0');
+  const file = path.join(root, 'bomb.md');
+  const ten = (ref) => `[${Array(10).fill(ref).join(', ')}]`;
+  const fm = ['a: &a0 [1,1,1,1,1,1,1,1,1,1]', ...Array.from({ length: 7 }, (_, i) => `b${i}: &a${i + 1} ${ten(`*a${i}`)}`)].join('\n');
+  writeFileSync(file, `---\n${fm}\n---\n# Demo\n\n## One\n\ncontent\n`);
+  const started = Date.now();
+  const plain = cli(`--root=${root}`, '--skill=demo', `--artifact=${file}`);
+  const dumped = cli(`--root=${root}`, '--skill=demo', `--artifact=${file}`, '--dump');
+  assert.ok(Date.now() - started < 10000, 'returns quickly');
+  assert.equal(plain.code, 1, plain.out + plain.err);
+  assert.equal(dumped.code, 1);
+  assert.match(plain.out, /bomb\.md:1: frontmatter expands to more than 10000 values/);
+  assert.ok(JSON.parse(dumped.out).sections.One, 'dump output stays small, pure JSON');
+});
+
+test('frontmatterProblem accepts ordinary and modestly shared frontmatter', () => {
+  assert.equal(frontmatterProblem({ a: 1, b: [1, 2, { c: 'x' }] }), null);
+  const shared = [1, 2, 3];
+  assert.equal(frontmatterProblem({ a: shared, b: shared }), null, 'sharing without a cycle is fine');
 });
 
 test('--samples sets its exit status by the one-sample floor, not by every sample', () => {

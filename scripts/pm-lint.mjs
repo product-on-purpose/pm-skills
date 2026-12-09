@@ -87,6 +87,68 @@ export function splitFrontmatter(text) {
 }
 
 /**
+ * One line-aware scanner for fences and HTML comments together. Returns the lines with comment text
+ * blanked (line count and fenced content unchanged) and the 0-based line where an unterminated
+ * comment opened, or null. A comment marker inside a fenced block is literal text, and a fence
+ * marker inside a comment is hidden text.
+ */
+export function scanLines(lines) {
+  const visible = [];
+  let fence = null;
+  let commentOpenedAt = null;
+  lines.forEach((raw, i) => {
+    if (fence) {
+      visible.push(raw);
+      if (fenceCloses(raw, fence)) fence = null;
+      return;
+    }
+    if (commentOpenedAt === null) {
+      const o = fenceOpen(raw);
+      if (o) { fence = o; visible.push(raw); return; }
+    }
+    let out = '';
+    let rest = raw;
+    for (;;) {
+      if (commentOpenedAt !== null) {
+        const close = rest.indexOf('-->');
+        if (close === -1) { rest = ''; break; }
+        rest = rest.slice(close + 3);
+        commentOpenedAt = null;
+      }
+      const open = rest.indexOf('<!--');
+      if (open === -1) { out += rest; break; }
+      out += rest.slice(0, open);
+      rest = rest.slice(open + 4);
+      commentOpenedAt = i;
+    }
+    visible.push(out);
+  });
+  return { visible, unterminated: commentOpenedAt };
+}
+
+// Frontmatter is attached to the object that gets validated and dumped, so it must be a finite tree.
+// Check by object identity (a cycle) and bound the EXPANDED size, because shared YAML aliases can
+// make a small document describe a huge tree. Nothing is serialized before this passes.
+export const FRONTMATTER_NODE_CAP = 10000;
+export function frontmatterProblem(value, cap = FRONTMATTER_NODE_CAP) {
+  const stack = [{ v: value, exit: false }];
+  const path = new Set();
+  let count = 0;
+  while (stack.length) {
+    const { v, exit } = stack.pop();
+    if (exit) { path.delete(v); continue; }
+    count += 1;
+    if (count > cap) return `frontmatter expands to more than ${cap} values (shared YAML aliases), which is too large to check`;
+    if (v === null || typeof v !== 'object') continue;
+    if (path.has(v)) return 'frontmatter contains a recursive YAML alias and cannot be represented as JSON';
+    path.add(v);
+    stack.push({ v, exit: true });
+    for (const child of Array.isArray(v) ? v : Object.values(v)) stack.push({ v: child, exit: false });
+  }
+  return null;
+}
+
+/**
  * Library samples wrap the artifact in a Scenario / Prompt / Output page. Return only the text
  * under the first "## Output" heading, unwrapping a ```markdown fence when the sample uses one.
  * `offset` is the 0-based file line of the first returned line, so diagnostics keep file line numbers.
@@ -95,7 +157,7 @@ export function extractSampleOutput(text) {
   const lines = normalizeEol(text).split('\n');
   // Find the wrapper's Output heading outside fenced blocks and HTML comments, so a Prompt that
   // quotes "## Output" inside a fence cannot start the extraction early.
-  const visible = lines.join('\n').replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, '')).split('\n');
+  const { visible } = scanLines(lines);
   let at = -1;
   let fence = null;
   for (let i = 0; i < visible.length; i += 1) {
@@ -130,18 +192,19 @@ export function extractSampleOutput(text) {
 export function mapArtifact(text, lineOffset = 0) {
   const { frontmatter, frontmatterError, lines, offset } = splitFrontmatter(text);
   const base = lineOffset + offset;
-  // Replace HTML comments with blank lines so line numbers stay stable.
-  const body = lines.slice(offset).join('\n').replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ''));
+  // HTML comments become blank text (line numbers stay stable); comment markers inside fences stay literal.
+  const scanned = scanLines(lines.slice(offset));
+  const body = scanned.visible.join('\n');
   const out = { title: '', sections: {} };
   const problems = frontmatterError ? [{ line: lineOffset + 1, message: frontmatterError }] : [];
+  if (scanned.unterminated !== null) {
+    // A reader hides everything after an unclosed comment, so the artifact cannot be trusted to show its sections.
+    problems.push({ line: base + scanned.unterminated + 1, message: 'unterminated HTML comment: everything after this line is hidden from a Markdown reader' });
+  }
   if (frontmatter) {
-    try {
-      JSON.stringify(frontmatter);
-      out.frontmatter = frontmatter;
-    } catch (e) {
-      // A recursive YAML alias parses but cannot become JSON. Report it the same way in every mode.
-      problems.push({ line: lineOffset + 1, message: `frontmatter cannot be represented as JSON (${e.message.split('\n')[0]})` });
-    }
+    const bad = frontmatterProblem(frontmatter);
+    if (bad) problems.push({ line: lineOffset + 1, message: bad });
+    else out.frontmatter = frontmatter;
   }
 
   let fence = null;
