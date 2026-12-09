@@ -10,6 +10,10 @@ Spec of record: [X-02-artifact-schemas.md](../release-plans/_unreleased/fable-in
 
 JSON Schema (2020-12) output contracts for three artifact families at v1: PRD (`deliver-prd`), OKR set (`foundation-okr-writer`), experiment design (`measure-experiment-design`). Plus: a `pm-lint` CLI that validates a saved artifact against its matching schema, the authoring convention (`skills/<name>/references/output.schema.json` and an optional `metadata.output_schema` frontmatter pointer), and a candidate agentskills.io output-contract extension proposal. Post-hoc and opt-in: no generation-time enforcement, no `TEMPLATE.md` rewrites, no all-68-skills retrofit. Full requirements (REQ-1 through REQ-8), phases, and open questions live in the spec of record; this brief does not duplicate them.
 
+## Not built in v1
+
+- The eval-lane "schema-valid" signal (the second half of REQ-4) is deferred. The eval harness does not pass generated drafts to `pm-lint`, and no output-eval report records a schema result. v1 ships the standalone linter only. The reason and the work needed are in the spec's build note.
+
 ## Why filed now (decisions)
 
 - **v2.32.0 D4 = B (ruled 2026-08-02):** defer C-2 (typed handoff envelope, [#224](https://github.com/product-on-purpose/pm-skills/issues/224)) but file X-2's tracking issue and this brief, making #224's promotion trigger ("X-2 ratified with one shipped schema family") reachable without an XL commitment. The filing is workstream WS-7 in [plan_v2.32.0.md](../release-plans/v2.32.0/plan_v2.32.0.md).

@@ -41,12 +41,12 @@ Artifacts are Markdown, and a JSON Schema validates JSON. `mapArtifact()` in `sc
 | YAML frontmatter, if present | `frontmatter` (an object) |
 | The first `# ` heading | `title` (a string) |
 | Each `## ` heading | `sections["<heading text>"]` |
-| Text under a `## ` heading | `sections[...].text`, subsections included, HTML comments removed |
+| Body under a `## ` heading | `sections[...].text`: the body text, subsection bodies included, with heading lines and HTML comments removed. A section made only of bare `###` headings is empty |
 | Column-0 bullets and numbered items under it | `sections[...].items` |
 | Each `### ` heading under it | `sections[...].subsections["<heading text>"]` with its own `text` |
 | Heading line numbers | `line` on each section and subsection |
 
-Headings inside fenced code blocks and HTML comments are ignored. `####` and deeper stay inside the text of their parent. If a `##` heading repeats, the first one is validated and the repeat is reported. Run `node scripts/pm-lint.mjs --skill=<name> --artifact=<path> --dump` to print the object for any file.
+Headings inside fenced code blocks and HTML comments are ignored. A fence closes only on the same character, at least as many of it as the opener, and at most three spaces of indent, so a three-backtick line inside a four-backtick fence does not close it. `####` and deeper stay inside the text of their parent. If a `##` heading repeats, the first one is validated and the repeat is reported. Run `node scripts/pm-lint.mjs --skill=<name> --artifact=<path> --dump` to print the object for any file.
 
 The schema keys are the template's own heading text, such as `Goals & Success Metrics`. That keeps the schema derivable from the template (REQ-2): to write a schema, list the template's `##` headings in order.
 
@@ -54,7 +54,8 @@ The schema keys are the template's own heading text, such as `Goals & Success Me
 
 - A required section must be present and non-empty.
 - Subsections are free-form. A schema does not require any `###` heading.
-- Conditional template sections are optional properties, because structure cannot decide whether their condition holds.
+- Conditional template sections are optional properties, because structure cannot decide whether their condition holds. For `deliver-prd` that is `Appendix` (only when supporting material exists), `AI Behavior and Evaluation` and `Agent Execution Contract`.
+- A schema must declare a non-empty `sections.properties` map and a non-empty `sections.required` list. A schema without them validates nothing, and the validity check reports it as a contract error.
 - The three v1 schemas add no other constraint. They do not check the title, the frontmatter or list-item counts, because the template does not require those as sections.
 - Tightening a schema is a `schema_version` MAJOR change, made family by family.
 
@@ -66,14 +67,18 @@ node scripts/pm-lint.mjs --skill=deliver-prd --artifact=library/skill-output-sam
 node scripts/pm-lint.mjs --skill=deliver-prd --samples
 ```
 
-Each finding prints as `path:line: message`. The exit code is 0 when the artifact conforms, 1 on findings, and 2 on a usage or setup error. `--sample` lints only the `## Output` section of a library sample, keeping file line numbers. `--samples` lints every library sample of the skill and reports how many conform.
+Install first: run `npm ci` at the root of a clone, a marketplace copy or an unzipped release before `node scripts/pm-lint.mjs`. The script needs `ajv` and `js-yaml`, which are root dependencies. Without them Node stops with a module-not-found error.
+
+Each finding prints as `path:line: message`. The exit code is 0 when the artifact conforms, 1 on findings, and 2 on a usage or setup error. `--sample` lints only the `## Output` section of a library sample, keeping file line numbers. `--samples` lints every library sample of the skill and reports how many conform. `--dump` prints the mapped object on stdout and the findings on stderr, with the same exit status as a run without it.
 
 ## Keeping a schema current (OQ-3)
 
 When a template gains or loses a `##` section, change the schema in the same pull request. Two advisory checks guard the schema files:
 
 - `node scripts/check-schema-validity.mjs` checks that each schema file is well-formed, strict-compilable 2020-12, versioned, and declared by its skill.
-- `node scripts/check-schema-validity.mjs --currency` checks that the schema's sections and the template's `##` headings still match.
+- `node scripts/check-schema-validity.mjs --currency` compares section names and order only. It reports a section the schema declares (required or optional) that the template no longer has, a template `##` heading the schema does not declare, and required sections listed in a different order than the template.
+
+The currency check does not see wording changes, subsection changes, or a change to what a section must contain. Those still need a human to update the schema in the same pull request. The required-section order is checked for every skill, and it matters most where the skill declares the order canonical, as `foundation-okr-writer` does.
 
 Both run as advisory steps in `.github/workflows/validation.yml`. The validity check promotes to enforcing once a fourth skill family adopts a schema. The currency check promotes with it.
 
@@ -81,6 +86,6 @@ Both run as advisory steps in `.github/workflows/validation.yml`. The validity c
 
 | Skill | Required sections | Optional sections |
 |-------|-------------------|-------------------|
-| `deliver-prd` | 10 | `AI Behavior and Evaluation`, `Agent Execution Contract` |
+| `deliver-prd` | 9 | `Appendix`, `AI Behavior and Evaluation`, `Agent Execution Contract` |
 | `foundation-okr-writer` | 9 | `Disclosure` |
 | `measure-experiment-design` | 11 | none |
