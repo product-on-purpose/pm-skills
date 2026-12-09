@@ -70,6 +70,15 @@ fi
 # Keep tracked internal governance docs in-repo, but do not ship them.
 rm -rf "$STAGE/docs/internal"
 
+# The ZIP does not ship site/src/content/docs/, so relative links into it would be
+# dead after unzipping. Rewrite them to absolute published-site URLs in the staged
+# copy only; the in-repo files keep their relative links. Shared with build-release.ps1.
+if [[ -z "$NODE_CMD" ]]; then
+  echo "node is required to rewrite docs links for the release ZIP."
+  exit 1
+fi
+"$NODE_CMD" "$ROOT/scripts/release-links.mjs" "$STAGE"
+
 # Ensure sample library is present in staged artifact.
 STAGE_SAMPLE_DIR="$STAGE/library/skill-output-samples"
 if [[ ! -d "$STAGE_SAMPLE_DIR" ]]; then

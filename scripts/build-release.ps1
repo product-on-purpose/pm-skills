@@ -45,6 +45,15 @@ foreach ($item in $toCopy) {
 # Keep tracked internal governance docs in-repo, but do not ship them.
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $Stage "docs/internal")
 
+# The ZIP does not ship site/src/content/docs/, so relative links into it would be
+# dead after unzipping. Rewrite them to absolute published-site URLs in the staged
+# copy only; the in-repo files keep their relative links. Shared with build-release.sh.
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+  throw "node is required to rewrite docs links for the release ZIP."
+}
+& node (Join-Path $Root "scripts/release-links.mjs") $Stage
+if ($LASTEXITCODE -ne 0) { throw "release-links.mjs failed (exit $LASTEXITCODE)" }
+
 # Ensure sample library is present in staged artifact.
 $SampleDir = Join-Path $Stage "library/skill-output-samples"
 if (-not (Test-Path $SampleDir)) {

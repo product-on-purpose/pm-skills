@@ -44,6 +44,7 @@ The `v` prefix is stripped automatically (`v2.6.0` becomes `2.6.0`).
    - `.claude/pm-skills-for-claude.md`
    - `README.md`, `QUICKSTART.md`, `AGENTS.md`, `CHANGELOG.md`
    - Then removes `docs/internal/` from the stage (maintainer-only, never shipped).
+   - Then rewrites relative links into `site/src/content/docs/` to absolute published-site URLs (see "Docs link rewrite" below).
    - `agents/` carries the 6 sub-agent docs the `utility-pm-*` dispatch skills read; `hooks/` carries the activation hooks (`hooks.json`).
 3. **Validates staged sample library content**:
    - Asserts `library/skill-output-samples/` exists in stage.
@@ -59,6 +60,12 @@ The `v` prefix is stripped automatically (`v2.6.0` becomes `2.6.0`).
 7. **Generates SHA256 checksum** (`dist/pm-skills-vX.Y.Z.zip.sha256`).
 8. **Writes `dist/manifest.txt`** with version, filename, and hash.
 
+## Docs link rewrite
+
+Skills, `docs/` and the root README link to docs pages with relative paths such as `../../site/src/content/docs/concepts/foo.md`. Those links work in a git clone and in a marketplace install. The ZIP does not ship `site/src/content/docs/`, so inside an unzipped release they would be dead.
+
+Both shells call `node scripts/release-links.mjs <stage-dir>` on the staged tree, so they cannot drift. The helper rewrites each such link to `https://product-on-purpose.github.io/pm-skills/<slug>/`, keeps any `#anchor`, and leaves every other link alone. Fenced code blocks are skipped, and line endings are preserved. The route rule (strip `.md`, drop `/index`, trailing slash, base path from `scripts/site-base.mjs`) mirrors `scripts/remark-resolve-links.mjs`. A link into the docs tree with no matching page makes the build fail. The in-repo files are never modified. `scripts/release-links.test.mjs` covers the mapping and runs a staged-tree check.
+
 ## Outputs
 
 | File | Description |
@@ -69,6 +76,7 @@ The `v` prefix is stripped automatically (`v2.6.0` becomes `2.6.0`).
 
 ## Prerequisites
 
+- **Node.js**: Required by both shells for the docs link rewrite.
 - **Bash**: Requires one of: `zip`, `python3`/`python`. Checksum requires `sha256sum` or `python3`/`python`.
 - **PowerShell**: No external dependencies beyond standard cmdlets.
 - Both require `sync-claude` to be present (called automatically).
