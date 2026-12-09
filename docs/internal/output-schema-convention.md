@@ -46,7 +46,7 @@ Artifacts are Markdown, and a JSON Schema validates JSON. `mapArtifact()` in `sc
 | Each `### ` heading under it | `sections[...].subsections["<heading text>"]` with its own `text` |
 | Heading line numbers | `line` on each section and subsection |
 
-Headings inside fenced code blocks and HTML comments are ignored. A fence closes only on the same character, at least as many of it as the opener, and at most three spaces of indent, so a three-backtick line inside a four-backtick fence does not close it. `####` and deeper stay inside the text of their parent. If a `##` heading repeats, the first one is validated and the repeat is reported. Run `node scripts/pm-lint.mjs --skill=<name> --artifact=<path> --dump` to print the object for any file.
+A thematic break (`---`, `***`, `___`) and a fence delimiter line are not content, so a section holding only those is empty. Content inside a fence still counts. Frontmatter that cannot be written as JSON, such as a recursive YAML alias, is reported as a finding at line 1. Headings inside fenced code blocks and HTML comments are ignored. A fence closes only on the same character, at least as many of it as the opener, and at most three spaces of indent, so a three-backtick line inside a four-backtick fence does not close it. `####` and deeper stay inside the text of their parent. If a `##` heading repeats, the first one is validated and the repeat is reported. Run `node scripts/pm-lint.mjs --skill=<name> --artifact=<path> --dump` to print the object for any file.
 
 The schema keys are the template's own heading text, such as `Goals & Success Metrics`. That keeps the schema derivable from the template (REQ-2): to write a schema, list the template's `##` headings in order.
 
@@ -67,9 +67,9 @@ node scripts/pm-lint.mjs --skill=deliver-prd --artifact=library/skill-output-sam
 node scripts/pm-lint.mjs --skill=deliver-prd --samples
 ```
 
-Install first: run `npm ci` at the root of a clone, a marketplace copy or an unzipped release before `node scripts/pm-lint.mjs`. The script needs `ajv` and `js-yaml`, which are root dependencies. Without them Node stops with a module-not-found error.
+Install first: run `npm ci` at the root of a clone, a marketplace copy or an unzipped release before `node scripts/pm-lint.mjs`. The script needs `ajv` and `js-yaml`, which are root dependencies, so the install step needs `package.json` and `package-lock.json` at that root. A release archive carries them only from the release that packages the root npm files; an older archive does not, and the install then fails. Without the install, Node stops with a module-not-found error.
 
-Each finding prints as `path:line: message`. The exit code is 0 when the artifact conforms, 1 on findings, and 2 on a usage or setup error. `--sample` lints only the `## Output` section of a library sample, keeping file line numbers. `--samples` lints every library sample of the skill and reports how many conform. `--dump` prints the mapped object on stdout and the findings on stderr, with the same exit status as a run without it.
+Each finding prints as `path:line: message`. The exit code is 0 when the artifact conforms, 1 on findings, and 2 on a usage or setup error. `--sample` lints only the `## Output` section of a library sample, keeping file line numbers. `--samples` lints every library sample of the skill. It prints the all-samples count as information and the REQ-7 floor (at least one conforming sample) on a separate line. Only the floor sets the exit status. `--dump` prints the mapped object on stdout and the findings on stderr, with the same exit status as a run without it.
 
 ## Keeping a schema current (OQ-3)
 
