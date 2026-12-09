@@ -4,8 +4,8 @@ description: Teaches PMs to create syntactically valid mermaid diagrams by selec
 license: Apache-2.0
 metadata:
   classification: utility
-  version: "1.1.0"
-  updated: 2026-07-05
+  version: "1.1.1"
+  updated: 2026-12-08
   category: documentation
   frameworks:
     - mermaid
