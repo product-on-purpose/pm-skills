@@ -11,7 +11,7 @@ The samples corpus contains **203 real PM artifacts** produced by the pm-skills 
 
 | Coverage | Count |
 |----------|-------|
-| Total samples | 203 |
+| Total samples | 204 |
 | Skills with samples | 63 |
 | Product threads | 3 (Storevine, Brainshelf, Workbench) |
 
@@ -25,7 +25,7 @@ Each sample includes the scenario context, the exact prompt that produced it, an
 | **Brainshelf** | Consumer PKM app building Resurface (contextual morning digest) | Post-seed, ~20 employees | Casual: bullet points, shorthand, enough context to work |
 | **Workbench** | Enterprise collaboration building Blueprints (document templates with approval gates) | Series B, ~200 employees | Enterprise: full stakeholder lists, quantified baselines, explicit metrics |
 
-Per-thread sample distribution: Storevine 73, Brainshelf 66, Workbench 64.
+Per-thread sample distribution: Storevine 73, Brainshelf 67, Workbench 64.
 
 The threads exist so you can see how the same skill behaves under different product contexts. A `define-hypothesis` sample under Storevine reads differently than one under Workbench, because the scenario inputs (team, scale, prior artifacts, decision tempo) differ. Reading three threads of the same skill is the fastest way to internalize the variation surface of any skill.
 
