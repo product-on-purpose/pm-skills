@@ -6,7 +6,7 @@
 //   node scripts/pm-lint.mjs --skill=<name> --artifact=<path> --sample
 //                                                                  the file is a library sample: lint
 //                                                                  only its "## Output" section
-//   node scripts/pm-lint.mjs --skill=<name> --samples              lint every library sample of the skill
+//   node scripts/pm-lint.mjs --skill=<name> --samples              lint every library sample of the skill; exit 1 only if none conform
 //   node scripts/pm-lint.mjs --skill=<name> --artifact=<path> --dump
 //                                                                  print the object the schema validates
 //   Add --root=<dir> to lint against a different repository root (used by the tests).
@@ -57,7 +57,8 @@ export function fenceCloses(line, open) {
   const m = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
   return Boolean(m) && m[1][0] === open.ch && m[1].length >= open.len;
 }
-const ITEM = /^(?:[-*+]|\d+[.)])\s+(\S.*)$/;
+const THEMATIC_BREAK = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const ITEM =/^(?:[-*+]|\d+[.)])\s+(\S.*)$/;
 
 /** One Ajv instance shape shared by pm-lint and check-schema-validity.mjs. */
 export function createAjv() {
@@ -92,7 +93,17 @@ export function splitFrontmatter(text) {
  */
 export function extractSampleOutput(text) {
   const lines = normalizeEol(text).split('\n');
-  const at = lines.findIndex((l) => /^##\s+Output\s*$/.test(l));
+  // Find the wrapper's Output heading outside fenced blocks and HTML comments, so a Prompt that
+  // quotes "## Output" inside a fence cannot start the extraction early.
+  const visible = lines.join('\n').replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, '')).split('\n');
+  let at = -1;
+  let fence = null;
+  for (let i = 0; i < visible.length; i += 1) {
+    if (fence) { if (fenceCloses(visible[i], fence)) fence = null; continue; }
+    const o = fenceOpen(visible[i]);
+    if (o) { fence = o; continue; }
+    if (/^##\s+Output\s*$/.test(visible[i])) { at = i; break; }
+  }
   if (at === -1) return null;
   let start = at + 1;
   while (start < lines.length && lines[start].trim() === '') start += 1;
@@ -122,18 +133,25 @@ export function mapArtifact(text, lineOffset = 0) {
   // Replace HTML comments with blank lines so line numbers stay stable.
   const body = lines.slice(offset).join('\n').replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ''));
   const out = { title: '', sections: {} };
-  if (frontmatter) out.frontmatter = frontmatter;
   const problems = frontmatterError ? [{ line: lineOffset + 1, message: frontmatterError }] : [];
+  if (frontmatter) {
+    try {
+      JSON.stringify(frontmatter);
+      out.frontmatter = frontmatter;
+    } catch (e) {
+      // A recursive YAML alias parses but cannot become JSON. Report it the same way in every mode.
+      problems.push({ line: lineOffset + 1, message: `frontmatter cannot be represented as JSON (${e.message.split('\n')[0]})` });
+    }
+  }
 
   let fence = null;
   let section = null;
   let sub = null;
   body.split('\n').forEach((raw, i) => {
     const lineNo = base + i + 1;
-    let fenceLine = false;
+    let fenceLine = false; // true on a fence delimiter line (opening or closing), never on fenced content
     if (fence) {
-      fenceLine = true;
-      if (fenceCloses(raw, fence)) fence = null;
+      if (fenceCloses(raw, fence)) { fence = null; fenceLine = true; }
     } else {
       const o = fenceOpen(raw);
       if (o) { fence = o; fenceLine = true; }
@@ -159,6 +177,8 @@ export function mapArtifact(text, lineOffset = 0) {
       }
     }
     if (!section) return;
+    // Fence delimiters and thematic breaks (---, ***, ___) are not content. Fenced content is.
+    if (fenceLine || (!fence && THEMATIC_BREAK.test(raw))) return;
     section.text += `${raw}\n`;
     if (sub) sub.text += `${raw}\n`;
     if (!fence) {
@@ -281,8 +301,11 @@ function main(argv) {
           for (const d of r.diagnostics) console.log(`    ${rel}:${d.line}: ${d.message}`);
         } else { passed += 1; console.log(`✓ ${rel}`); }
       }
-      console.log(`${args.skill}: ${passed}/${files.length} library samples conform (info only)`);
-      return passed === files.length ? 0 : 1;
+      console.log(`${args.skill}: ${passed}/${files.length} library samples conform (information only)`);
+      // REQ-7 asks for one conforming sample per family. Only that floor sets the exit status, so
+      // one stale sample does not hide the other families' results.
+      console.log(`${args.skill}: REQ-7 floor (at least 1 conforming sample): ${passed >= 1 ? 'met' : 'NOT met'}`);
+      return passed >= 1 ? 0 : 1;
     }
     const file = path.resolve(args.artifact);
     if (!existsSync(file)) { console.error(`artifact not found: ${args.artifact}`); return 2; }

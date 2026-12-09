@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mapArtifact, extractSampleOutput, lintText, lintFile, loadSkillSchema, REPO_ROOT } from './pm-lint.mjs';
@@ -72,7 +73,7 @@ test('extractSampleOutput returns null without an Output heading', () => {
 test('the valid PRD fixture conforms', () => {
   const r = lintFile(REPO_ROOT, 'deliver-prd', VALID);
   assert.deepEqual(r.diagnostics, []);
-  assert.equal(r.schemaVersion, '1.0.0');
+  assert.equal(r.schemaVersion, loadSkillSchema(REPO_ROOT, 'deliver-prd').schema.schema_version, 'reports whatever version the schema declares');
 });
 
 test('the broken PRD fixture reports each problem with a line number', () => {
@@ -100,7 +101,7 @@ test('an OKR set missing a required section fails, and the optional Disclosure s
 test('CLI exits 0 on the valid fixture and 1 on the broken one', () => {
   const ok = cli('--skill=deliver-prd', `--artifact=${VALID}`);
   assert.equal(ok.code, 0, ok.out + ok.err);
-  assert.match(ok.out, /conforms to the deliver-prd output schema v1\.0\.0/);
+  assert.match(ok.out, /conforms to the deliver-prd output schema v\d+\.\d+\.\d+/);
   const bad = cli('--skill=deliver-prd', `--artifact=${BROKEN}`);
   assert.equal(bad.code, 1);
   assert.match(bad.out, /prd-broken\.md:\d+: missing required section "## Scope"/);
@@ -121,6 +122,94 @@ test('CLI --dump keeps the object on stdout, the findings on stderr, and the sam
   assert.equal(bad.code, 1);
   assert.ok(JSON.parse(bad.out).sections, 'stdout is still pure JSON');
   assert.match(bad.err, /missing required section "## Scope"/);
+});
+
+// ---- regressions from the second adversarial review ----
+
+const tmpRoots = [];
+// A throwaway repository root with one skill and a schema whose version this test controls.
+function demoRoot(version) {
+  const root = mkdtempSync(path.join(tmpdir(), 'pm-lint-'));
+  tmpRoots.push(root);
+  mkdirSync(path.join(root, 'skills', 'demo', 'references'), { recursive: true });
+  writeFileSync(path.join(root, 'skills', 'demo', 'SKILL.md'), '---\nname: demo\nmetadata:\n  output_schema: output.schema.json\n---\n# Demo\n');
+  const section = { $ref: '#/$defs/section' };
+  writeFileSync(path.join(root, 'skills', 'demo', 'references', 'output.schema.json'), JSON.stringify({
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    title: 'Demo',
+    schema_version: version,
+    type: 'object',
+    required: ['sections'],
+    properties: { sections: { type: 'object', required: ['One'], properties: { One: section } } },
+    $defs: { section: { type: 'object', required: ['text'], properties: { text: { type: 'string', minLength: 1 } } } },
+  }));
+  mkdirSync(path.join(root, 'library', 'skill-output-samples', 'demo'), { recursive: true });
+  return root;
+}
+test.after(() => { for (const r of tmpRoots) rmSync(r, { recursive: true, force: true }); });
+
+test('the reported schema version is the one the schema declares (controlled fixture, not the live schema)', () => {
+  const root = demoRoot('7.3.9');
+  const file = path.join(root, 'a.md');
+  writeFileSync(file, '# Demo\n\n## One\n\ncontent\n');
+  const ok = cli(`--root=${root}`, '--skill=demo', `--artifact=${file}`);
+  assert.equal(ok.code, 0);
+  assert.match(ok.out, /output schema v7\.3\.9/);
+  writeFileSync(file, '# Demo\n');
+  const bad = cli(`--root=${root}`, '--skill=demo', `--artifact=${file}`);
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /output schema v7\.3\.9/);
+});
+
+test('a divider, an empty fence pair or a divider inside an otherwise empty section is not content', () => {
+  const { schema } = loadSkillSchema(REPO_ROOT, 'deliver-prd');
+  const sections = ['Overview', 'Goals & Success Metrics', 'User Stories', 'Scope', 'Solution Design', 'Technical Considerations', 'Dependencies & Risks', 'Timeline & Milestones', 'Open Questions'];
+  const doc = (scope) => ['# PRD: X', ...sections.map((n) => (n === 'Scope' ? `## Scope\n\n${scope}\n` : `## ${n}\n\ntext\n`))].join('\n');
+  for (const empty of ['---', '***', '___', '- - -', '```\n```', '~~~\n~~~', '---\n\n```text\n```\n']) {
+    const d = lintText(schema, doc(empty)).diagnostics;
+    assert.equal(d.length, 1, `divider/fence-only body ${JSON.stringify(empty)} should be empty`);
+    assert.match(d[0].message, /section "Scope" is empty/);
+  }
+  assert.deepEqual(lintText(schema, doc('```\nreal fenced content\n```')).diagnostics, [], 'fenced content still counts');
+  assert.deepEqual(lintText(schema, doc('```\n---\n```')).diagnostics, [], 'a divider inside a fence is fenced content');
+  assert.deepEqual(lintText(schema, doc('---\n\nSome words')).diagnostics, []);
+});
+
+test('extractSampleOutput ignores a quoted "## Output" inside a fenced Prompt', () => {
+  const text = ['# Sample', '', '## Prompt', '', '```', '## Output', 'not the real one', '```', '', '## Output', '', '````markdown', '# PRD: X', '## Scope', 'body', '````'].join('\n');
+  const r = extractSampleOutput(text);
+  assert.ok(r.text.startsWith('# PRD: X'), r.text);
+  assert.equal(mapArtifact(r.text, r.offset).sections.Scope.line, 14);
+  const commented = extractSampleOutput(['<!--', '## Output', '-->', '## Output', '# PRD: Y'].join('\n'));
+  assert.equal(commented.offset, 4);
+});
+
+test('frontmatter that cannot become JSON is a finding, with and without --dump', () => {
+  const root = demoRoot('1.0.0');
+  const file = path.join(root, 'cyc.md');
+  writeFileSync(file, '---\nmeta: &a\n  self: *a\n---\n# Demo\n\n## One\n\ncontent\n');
+  const plain = cli(`--root=${root}`, '--skill=demo', `--artifact=${file}`);
+  const dumped = cli(`--root=${root}`, '--skill=demo', `--artifact=${file}`, '--dump');
+  assert.equal(plain.code, 1, plain.out + plain.err);
+  assert.equal(dumped.code, 1, dumped.out + dumped.err);
+  assert.match(plain.out, /cyc\.md:1: frontmatter cannot be represented as JSON/);
+  assert.match(dumped.err, /frontmatter cannot be represented as JSON/);
+  assert.ok(JSON.parse(dumped.out).sections.One, 'stdout is still pure JSON');
+});
+
+test('--samples sets its exit status by the one-sample floor, not by every sample', () => {
+  const root = demoRoot('1.0.0');
+  const dir = path.join(root, 'library', 'skill-output-samples', 'demo');
+  writeFileSync(path.join(dir, 'good.md'), '## Output\n\n# Demo\n\n## One\n\ncontent\n');
+  writeFileSync(path.join(dir, 'stale.md'), '## Output\n\n# Demo\n');
+  const some = cli(`--root=${root}`, '--skill=demo', '--samples');
+  assert.equal(some.code, 0, some.out);
+  assert.match(some.out, /1\/2 library samples conform/);
+  assert.match(some.out, /floor \(at least 1 conforming sample\): met/);
+  writeFileSync(path.join(dir, 'good.md'), '## Output\n\n# Demo\n');
+  const none = cli(`--root=${root}`, '--skill=demo', '--samples');
+  assert.equal(none.code, 1);
+  assert.match(none.out, /floor .*NOT met/);
 });
 
 // ---- regressions from the first adversarial review ----

@@ -52,6 +52,30 @@ function missingRequired(node, where, problems) {
   }
 }
 
+/**
+ * Behavioral check: a schema must reject a section whose text is empty. Build the smallest mapped
+ * object that has every required section with text, confirm it conforms, then empty each required
+ * section's text in turn and confirm the schema now rejects it. Ajv resolves $ref, so a shared
+ * `text` definition is exercised exactly as pm-lint exercises it.
+ */
+export function checkEmptySectionsRejected(schema, validate, required) {
+  const make = () => ({
+    title: 'x',
+    sections: Object.fromEntries(required.map((n) => [n, { line: 1, text: 'x', items: [], subsections: {} }])),
+  });
+  const base = make();
+  if (schema.properties?.title === undefined) delete base.title;
+  if (!validate(base)) return ['cannot verify the non-empty rule: the schema rejects a minimal object that has every required section with text'];
+  const problems = [];
+  for (const name of required) {
+    const probe = make();
+    if (schema.properties?.title === undefined) delete probe.title;
+    probe.sections[name].text = '';
+    if (validate(probe)) problems.push(`the schema accepts an empty "${name}" section; required sections must have non-empty text`);
+  }
+  return problems;
+}
+
 /** Well-formedness problems for one skill. Returns [] when it declares nothing and ships nothing. */
 export function checkSkillSchema(root, skill) {
   const problems = [];
@@ -83,10 +107,14 @@ export function checkSkillSchema(root, skill) {
     problems.push('contract error: properties.sections.required must list at least one required section');
   }
   missingRequired(sectionsDef, 'sections', problems);
+  let validate;
   try {
-    createAjv().compile(schema);
+    validate = createAjv().compile(schema);
   } catch (e) {
     problems.push(`does not compile as a strict 2020-12 schema (${e.message})`);
+  }
+  if (validate && sectionsDef && Array.isArray(sectionsDef.required) && sectionsDef.required.length) {
+    problems.push(...checkEmptySectionsRejected(schema, validate, sectionsDef.required));
   }
   return problems;
 }
@@ -105,9 +133,11 @@ export function checkSkillCurrency(root, skill) {
   if (!sections?.properties || !Array.isArray(sections.required) || !sections.required.length) {
     return ['the schema declares no section map or no required sections, so it cannot be compared with the template'];
   }
-  const templateOrder = Object.keys(mapArtifact(readFileSync(templateFile, 'utf8')).sections);
+  const mapped = mapArtifact(readFileSync(templateFile, 'utf8'));
+  const templateOrder = Object.keys(mapped.sections);
   const inTemplate = new Set(templateOrder);
-  const problems = [];
+  // A duplicate heading means an artifact that follows the template faithfully fails pm-lint.
+  const problems = mapped.problems.map((p) => `TEMPLATE.md line ${p.line}: ${p.message}`);
   // Every section the schema declares, required or optional, must still be a template H2.
   for (const name of Object.keys(sections.properties)) {
     if (!inTemplate.has(name)) problems.push(`schema declares section "${name}", which TEMPLATE.md no longer has`);
