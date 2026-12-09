@@ -4,11 +4,12 @@ description: Drafts, reviews, rewrites, and coaches outcome-based OKR sets acros
 license: Apache-2.0
 metadata:
   classification: foundation
-  version: "1.1.0"
-  updated: 2026-04-30
+  version: "1.2.0"
+  updated: 2026-12-08
   category: coordination
   frameworks: [triple-diamond, okrs, lean-startup]
   author: product-on-purpose
+  output_schema: output.schema.json
 ---
 <!-- PM-Skills | https://github.com/product-on-purpose/pm-skills | Apache 2.0 -->
 # OKR Writer
