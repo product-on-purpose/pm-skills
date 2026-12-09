@@ -239,6 +239,55 @@ test('a compact shared-alias frontmatter graph over the size bound is a quick li
   assert.ok(JSON.parse(dumped.out).sections.One, 'dump output stays small, pure JSON');
 });
 
+// ---- regressions from the fourth adversarial review ----
+
+test('an unterminated comment on the Output heading line is a finding, not a pass', () => {
+  const root = demoRoot('1.0.0');
+  const dir = path.join(root, 'library', 'skill-output-samples', 'demo');
+  writeFileSync(path.join(dir, 'hidden.md'), '# Sample\n\n## Output <!--\n\n# Demo\n\n## One\n\ncontent\n');
+  const r = lintFile(root, 'demo', path.join(dir, 'hidden.md'), { sample: true });
+  assert.equal(r.diagnostics.length, 1);
+  assert.equal(r.diagnostics[0].line, 3);
+  assert.match(r.diagnostics[0].message, /unterminated HTML comment/);
+  const run = cli(`--root=${root}`, '--skill=demo', '--samples');
+  assert.equal(run.code, 1, 'the hidden sample does not meet the floor');
+  assert.match(run.out, /hidden\.md:3: unterminated HTML comment/);
+});
+
+test('a closed comment on the Output heading line is fine', () => {
+  const r = extractSampleOutput('## Output <!-- note -->\n\n# Demo\n');
+  assert.equal(r.problem, undefined);
+});
+
+test('a literal comment opener inside an inline code span is not a comment', () => {
+  const { schema } = loadSkillSchema(REPO_ROOT, 'deliver-prd');
+  const text = readFileSync(VALID, 'utf8').replace(/\r\n/g, '\n').replace('## Scope\n', 'Write `<!--` to start a comment.\n\n## Scope\n');
+  assert.deepEqual(lintText(schema, text).diagnostics, [], 'Scope is still credited and nothing is unterminated');
+  assert.deepEqual(scanLines(['a `<!--` b', '`` <!-- `` c']).visible, ['a `<!--` b', '`` <!-- `` c']);
+  assert.equal(scanLines(['an `unmatched <!-- here']).unterminated, 0, 'an unmatched backtick is literal, so the comment opens');
+  assert.equal(scanLines(['`<!--` then <!-- real']).unterminated, 0);
+});
+
+test('a literal opener in a sample prompt does not hide the real Output heading', () => {
+  const text = ['# Sample', '', '## Prompt', '', 'Do not write `<!--` anywhere.', '', '## Output', '', '# Demo', '', '## One', '', 'content'].join('\n');
+  const r = extractSampleOutput(text);
+  assert.equal(r.problem, undefined);
+  assert.equal(r.offset, 7);
+});
+
+test('frontmatter whose expanded serialized size is over the character cap is a finding, with and without --dump', () => {
+  const root = demoRoot('1.0.0');
+  const file = path.join(root, 'big.md');
+  const long = 'x'.repeat(200000);
+  writeFileSync(file, `---\ns: &s ${long}\nl: [${Array(10).fill('*s').join(', ')}]\n---\n# Demo\n\n## One\n\ncontent\n`);
+  const plain = cli(`--root=${root}`, '--skill=demo', `--artifact=${file}`);
+  const dumped = cli(`--root=${root}`, '--skill=demo', `--artifact=${file}`, '--dump');
+  assert.equal(plain.code, 1, plain.out + plain.err);
+  assert.equal(dumped.code, 1, dumped.out + dumped.err);
+  assert.match(plain.out, /big\.md:1: frontmatter expands to more than 1000000 characters/);
+  assert.ok(JSON.parse(dumped.out).sections.One);
+});
+
 test('frontmatterProblem accepts ordinary and modestly shared frontmatter', () => {
   assert.equal(frontmatterProblem({ a: 1, b: [1, 2, { c: 'x' }] }), null);
   const shared = [1, 2, 3];

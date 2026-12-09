@@ -86,6 +86,33 @@ export function splitFrontmatter(text) {
   return { frontmatter, frontmatterError, lines, offset: end + 1 };
 }
 
+// Index of the first `<!--` that is not inside a matched inline code span, or -1. A backtick run is a
+// span only when a run of the same length closes it later on the line; an unmatched run is literal.
+function findCommentOpen(s) {
+  let i = 0;
+  while (i < s.length) {
+    if (s[i] === '`') {
+      let j = i;
+      while (s[j] === '`') j += 1;
+      const n = j - i;
+      let k = j;
+      let closed = -1;
+      while (k < s.length) {
+        if (s[k] === '`') {
+          let m = k;
+          while (s[m] === '`') m += 1;
+          if (m - k === n) { closed = m; break; }
+          k = m;
+        } else k += 1;
+      }
+      i = closed === -1 ? j : closed;
+    } else if (s.startsWith('<!--', i)) {
+      return i;
+    } else i += 1;
+  }
+  return -1;
+}
+
 /**
  * One line-aware scanner for fences and HTML comments together. Returns the lines with comment text
  * blanked (line count and fenced content unchanged) and the 0-based line where an unterminated
@@ -115,7 +142,7 @@ export function scanLines(lines) {
         rest = rest.slice(close + 3);
         commentOpenedAt = null;
       }
-      const open = rest.indexOf('<!--');
+      const open = findCommentOpen(rest);
       if (open === -1) { out += rest; break; }
       out += rest.slice(0, open);
       rest = rest.slice(open + 4);
@@ -130,20 +157,34 @@ export function scanLines(lines) {
 // Check by object identity (a cycle) and bound the EXPANDED size, because shared YAML aliases can
 // make a small document describe a huge tree. Nothing is serialized before this passes.
 export const FRONTMATTER_NODE_CAP = 10000;
-export function frontmatterProblem(value, cap = FRONTMATTER_NODE_CAP) {
+export const FRONTMATTER_CHAR_CAP = 1000000; // expanded serialized size, repeats included
+export function frontmatterProblem(value, cap = FRONTMATTER_NODE_CAP, charCap = FRONTMATTER_CHAR_CAP) {
   const stack = [{ v: value, exit: false }];
   const path = new Set();
   let count = 0;
+  let chars = 0;
   while (stack.length) {
     const { v, exit } = stack.pop();
     if (exit) { path.delete(v); continue; }
     count += 1;
     if (count > cap) return `frontmatter expands to more than ${cap} values (shared YAML aliases), which is too large to check`;
-    if (v === null || typeof v !== 'object') continue;
+    if (v === null || typeof v !== 'object') {
+      chars += (typeof v === 'string' ? v.length : String(v).length) + 2;
+      if (chars > charCap) return `frontmatter expands to more than ${charCap} characters (shared YAML aliases), which is too large to check`;
+      continue;
+    }
     if (path.has(v)) return 'frontmatter contains a recursive YAML alias and cannot be represented as JSON';
     path.add(v);
     stack.push({ v, exit: true });
-    for (const child of Array.isArray(v) ? v : Object.values(v)) stack.push({ v: child, exit: false });
+    if (Array.isArray(v)) {
+      for (const child of v) stack.push({ v: child, exit: false });
+    } else {
+      for (const [key, child] of Object.entries(v)) {
+        chars += key.length + 4; // the quoted key and its colon
+        stack.push({ v: child, exit: false });
+      }
+      if (chars > charCap) return `frontmatter expands to more than ${charCap} characters (shared YAML aliases), which is too large to check`;
+    }
   }
   return null;
 }
@@ -167,6 +208,12 @@ export function extractSampleOutput(text) {
     if (/^##\s+Output\s*$/.test(visible[i])) { at = i; break; }
   }
   if (at === -1) return null;
+  // Carry the scanner state across the boundary: a comment still open after the heading line hides
+  // the whole artifact from a Markdown reader, so the extraction carries a finding instead of a pass.
+  const prefix = scanLines(lines.slice(0, at + 1));
+  const problem = prefix.unterminated === null ? null
+    : { line: prefix.unterminated + 1, message: 'unterminated HTML comment on or before the Output heading: the artifact below it is hidden from a Markdown reader' };
+  const withProblem = (r) => (problem ? { ...r, problem } : r);
   let start = at + 1;
   while (start < lines.length && lines[start].trim() === '') start += 1;
   const open = start < lines.length ? fenceOpen(lines[start]) : null;
@@ -183,9 +230,9 @@ export function extractSampleOutput(text) {
         depth -= 1;
       }
     }
-    return { text: lines.slice(start + 1, end).join('\n'), offset: start + 1 };
+    return withProblem({ text: lines.slice(start + 1, end).join('\n'), offset: start + 1 });
   }
-  return { text: lines.slice(at + 1).join('\n'), offset: at + 1 };
+  return withProblem({ text: lines.slice(at + 1).join('\n'), offset: at + 1 });
 }
 
 /** Map a Markdown artifact to the object its schema validates. `lineOffset` shifts line numbers to file lines. */
@@ -324,6 +371,7 @@ export function lintFile(root, skill, file, { sample = false } = {}) {
   if (!sample) return lintText(schema, text, 0);
   const extracted = extractSampleOutput(text);
   if (!extracted) return { schemaVersion: schema.schema_version, diagnostics: [{ line: 1, message: 'no "## Output" section found in this library sample' }], object: null };
+  if (extracted.problem) return { schemaVersion: schema.schema_version, diagnostics: [extracted.problem], object: null };
   return lintText(schema, extracted.text, extracted.offset);
 }
 
