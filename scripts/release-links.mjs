@@ -34,13 +34,17 @@ export const SITE_PREFIX = `${SITE_ORIGIN}${BASE}/`;
 export const DOCS_PREFIX = 'site/src/content/docs/';
 const GH = 'https://github.com/product-on-purpose/pm-skills';
 // Retired docs/ subtrees that moved under site/src/content/docs/ (Pattern S).
-const LEGACY_ALIAS = /^docs\/(?:guides|concepts|reference)\//;
+// Any docs/<section>/... path that is not shipped in the archive (docs/internal and
+// docs/templates are repo-only and are never aliased). Applied only when the canonical
+// route or content page exists; otherwise the link is left for the verifier to flag.
+const LEGACY_ALIAS = /^docs\/(?!internal\/|templates\/)[^/]+\/./;
 const RESOURCES_FILE = 'docs/RESOURCES.md';
 
 // Required entries of a release ZIP (checked against the extracted archive).
 export const REQUIRED_ENTRIES = [
   'library.json',
   '.claude-plugin/plugin.json',
+  '.codex-plugin/plugin.json',
   'hooks/hooks.json',
   'package.json',
   'package-lock.json',
@@ -85,8 +89,15 @@ export function toSlug(rel) {
   return s;
 }
 
+// Special pages build to a flat file, not a directory index (the manifest records /404.html).
+const SPECIAL = new Map([['404', '/404.html']]);
 function routeFor(slug) {
+  if (SPECIAL.has(slug)) return SPECIAL.get(slug);
   return slug ? `/${slug}/index.html` : '/index.html';
+}
+function urlFor(slug) {
+  if (SPECIAL.has(slug)) return SITE_PREFIX + SPECIAL.get(slug).slice(1);
+  return `${SITE_PREFIX}${slug ? slug + '/' : ''}`;
 }
 
 // The manifest is a committed baseline that can lag a release, so a route is also
@@ -100,13 +111,14 @@ function contentPage(slug, root) {
     const f = resolve(root, DOCS_PREFIX, c);
     if (existsSync(f)) {
       const fm = readFileSync(f, 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/);
-      return !(fm && /^draft:\s*true\s*$/m.test(fm[1]));
+      return !(fm && /^draft:\s*true\s*(?:#.*)?$/m.test(fm[1]));
     }
   }
   return false;
 }
 export function routeExists(slug, routes, root = ROOT) {
-  return routes.has(routeFor(slug)) || contentPage(slug, root);
+  // Special pages are accepted only through the manifest, never by source filename.
+  return routes.has(routeFor(slug)) || (!SPECIAL.has(slug) && contentPage(slug, root));
 }
 
 // ---------------------------------------------------------------------------
@@ -133,14 +145,20 @@ export function scanLinks(text) {
     const base = offset;
     offset += full.length;
     lineNo += 1;
-    const body = line.replace(PREFIX, '');
+    const prefix = line.match(PREFIX)[0];
+    const body = line.slice(prefix.length);
     const f = body.match(/^(`{3,}|~{3,})(.*)$/);
+    const depth = (prefix.match(/>/g) || []).length;
+    if (fence && line.trim() !== '' && (depth < fence.depth || (fence.depth === 0 && fence.indent > 0 && prefix.length < fence.indent))) {
+      fence = null; // the quote or list item that held the fence has ended
+    }
+    if (fence && fence.depth > 0 && line.trim() === '') fence = null; // a blank line ends a blockquote
     if (fence) {
       if (f && f[1][0] === fence.ch && f[1].length >= fence.len && f[2].trim() === '') fence = null;
       continue;
     }
     if (f && !(f[1][0] === '`' && f[2].includes('`'))) {
-      fence = { ch: f[1][0], len: f[1].length };
+      fence = { ch: f[1][0], len: f[1].length, depth, indent: depth === 0 ? prefix.length : 0 };
       continue;
     }
     const masked = line.replace(CODE_SPAN, (s) => ' '.repeat(s.length));
@@ -191,11 +209,30 @@ function docsTarget(target, fileRel, stageHas) {
   const resolved = normalizePosix(`${fileDir}/${clean}`);
   if (resolved.startsWith(DOCS_PREFIX)) return { rel: resolved.slice(DOCS_PREFIX.length), frag, resolved };
   if (resolved + '/' === DOCS_PREFIX) return { rel: '', frag, resolved };
+  if (resolved === 'site') return { home: true, frag };
   if (LEGACY_ALIAS.test(resolved) && !stageHas(resolved)) {
     const rel = resolved.slice('docs/'.length);
-    return { rel, frag, resolved: DOCS_PREFIX + rel };
+    return { rel, frag, resolved: DOCS_PREFIX + rel, alias: true };
   }
   return null;
+}
+
+// A relative link to a repo file or folder that the archive does not ship (for example
+// docs/internal/..., LICENSE, CONTRIBUTING.md) points at its GitHub source on main.
+function repoOnlyTarget(target, fileRel, { root, stageHas }) {
+  const hashIdx = target.search(/[#?]/);
+  const clean = hashIdx === -1 ? target : target.slice(0, hashIdx);
+  const frag = hashIdx === -1 ? '' : target.slice(hashIdx);
+  if (!clean || SCHEME_OR_ROOT.test(clean) || /[{}<>$"\[]/.test(clean)) return null;
+  let decoded = clean;
+  try { decoded = decodeURIComponent(clean); } catch { /* keep raw */ }
+  const fileDir = fileRel.includes('/') ? fileRel.slice(0, fileRel.lastIndexOf('/')) : '';
+  const resolved = normalizePosix(`${fileDir}/${decoded}`);
+  if (!resolved || resolved.startsWith('..') || stageHas(resolved)) return null;
+  const f = resolve(root, resolved);
+  if (!existsSync(f)) return null;
+  const kind = statSync(f).isDirectory() ? 'tree' : 'blob';
+  return { url: `${GH}/${kind}/main/${resolved}${frag}`, kind: 'source' };
 }
 
 // Map one link target found in fileRel (posix, relative to the stage root).
@@ -206,7 +243,9 @@ export function mapLink(target, fileRel, ctx = {}) {
   const routes = ctx.routes || loadRoutes(root);
   const stageHas = ctx.stageHas || ((p) => existsSync(resolve(root, p)));
   const t = docsTarget(target, fileRel, stageHas);
-  if (!t) return null;
+  if (!t) return repoOnlyTarget(target, fileRel, { root, stageHas });
+  if (t.home) return { url: SITE_PREFIX + t.frag, kind: 'page' };
+  if (t.alias && !routeExists(toSlug(t.rel), routes, root) && !existsSync(resolve(root, t.resolved))) return null;
   const isPage = t.rel === '' || /\.(md|mdx)$/i.test(t.rel) || !/\.[a-z0-9]+$/i.test(t.rel);
   if (!isPage) {
     if (existsSync(resolve(root, t.resolved))) {
@@ -222,7 +261,7 @@ export function mapLink(target, fileRel, ctx = {}) {
     if (existsSync(resolve(root, t.resolved))) return { url: `${GH}/blob/v${ctx.version}/${t.resolved}${t.frag}`, kind: 'source-pinned' };
     // Generated page with no source file of its own: fall through to the live page.
   }
-  return { url: `${SITE_PREFIX}${slug ? slug + '/' : ''}${t.frag}`, kind: 'page' };
+  return { url: `${urlFor(slug)}${t.frag}`, kind: 'page' };
 }
 
 // Rewrite one Markdown document. Line endings and every character outside a
@@ -280,6 +319,23 @@ export function rewriteTree(stageDir, root = ROOT, opts = {}) {
   return all;
 }
 
+// A relative link whose target is not in the archive. Placeholders, schemes, anchors and
+// site-root links are not relative file links and are ignored.
+function missingRelative(target, fileRel, stage) {
+  // Templates, examples and sample outputs show illustrative links to files the reader
+  // would create, so their relative targets are not expected to exist.
+  if (/^skills\/[^/]+\/references\/(?:EXAMPLE|TEMPLATE)\.md$/.test(fileRel)) return false;
+  if (fileRel.startsWith('library/skill-output-samples/')) return false;
+  const clean = target.replace(/[#?].*$/, '');
+  if (!clean || SCHEME_OR_ROOT.test(clean) || /[{}<>$"\[]/.test(clean)) return false;
+  let decoded = clean;
+  try { decoded = decodeURIComponent(clean); } catch { /* keep raw */ }
+  const fileDir = fileRel.includes('/') ? fileRel.slice(0, fileRel.lastIndexOf('/')) : '';
+  const resolved = normalizePosix(`${fileDir}/${decoded}`);
+  if (resolved === '') return false;
+  return resolved.startsWith('..') || !existsSync(resolve(stage, resolved));
+}
+
 // Verify the links of an unzipped release (or staged tree).
 export function checkTree(dir, root = ROOT) {
   const stage = resolve(dir);
@@ -299,6 +355,9 @@ export function checkTree(dir, root = ROOT) {
         if (!routeExists(path, routes, root)) out.badUrls.push({ file: rel, url: target });
       } else if (mapLink(target, rel, ctx)) {
         out.remaining.push({ file: rel, error: `relative docs link left: ${target}` });
+      } else {
+        const gone = missingRelative(target, rel, stage);
+        if (gone) out.remaining.push({ file: rel, error: `relative link target absent from the archive: ${target}` });
       }
     }
   }
@@ -306,11 +365,25 @@ export function checkTree(dir, root = ROOT) {
 }
 
 // Verify required and forbidden entries in an extracted archive.
-export function checkEntries(dir) {
+// version: when given, both plugin manifests must carry exactly that version.
+export function checkEntries(dir, version) {
   const stage = resolve(dir);
   const missing = REQUIRED_ENTRIES.filter((e) => !existsSync(resolve(stage, e)));
   const forbidden = FORBIDDEN_ENTRIES.filter((e) => existsSync(resolve(stage, e)));
-  return { missing, forbidden };
+  const manifestProblems = [];
+  for (const m of ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json']) {
+    const f = resolve(stage, m);
+    if (!existsSync(f)) continue; // already reported as missing
+    if (!statSync(f).isFile()) { manifestProblems.push(`${m} is not a regular file`); continue; }
+    try {
+      const v = JSON.parse(readFileSync(f, 'utf8')).version;
+      if (typeof v !== 'string' || !v) manifestProblems.push(`${m} has no version`);
+      else if (version && v !== version) manifestProblems.push(`${m} version ${v} does not match release ${version}`);
+    } catch (e) {
+      manifestProblems.push(`${m} does not parse: ${e.message}`);
+    }
+  }
+  return { missing, forbidden, manifestProblems };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -325,7 +398,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(2);
   }
   if (checkMode) {
-    const e = checkEntries(dir);
+    const e = checkEntries(dir, version);
     const c = checkTree(dir);
     console.log(
       `release-links --check: ${c.files} Markdown file(s), ${c.urls} site URL(s), ` +
@@ -334,9 +407,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     );
     for (const x of e.missing) console.error(`  missing entry: ${x}`);
     for (const x of e.forbidden) console.error(`  forbidden entry: ${x}`);
+    for (const x of e.manifestProblems) console.error(`  manifest: ${x}`);
     for (const x of c.remaining) console.error(`  ${x.file}: ${x.error}`);
     for (const x of c.badUrls) console.error(`  no route: ${x.file}: ${x.url}`);
-    process.exit(e.missing.length || e.forbidden.length || c.remaining.length || c.badUrls.length ? 1 : 0);
+    process.exit(e.missing.length || e.forbidden.length || e.manifestProblems.length || c.remaining.length || c.badUrls.length ? 1 : 0);
   }
   const r = rewriteTree(dir, ROOT, { version });
   console.log(`release-links: rewrote ${r.rewritten.length} link(s) in ${r.files} file(s)`);

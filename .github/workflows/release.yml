@@ -34,7 +34,7 @@ jobs:
           ZIP_FILE="dist/pm-skills-v${VERSION}.zip"
           UNZIP_DIR="$(mktemp -d)"
           unzip -q "$ZIP_FILE" -d "$UNZIP_DIR"
-          node scripts/release-links.mjs --check "$UNZIP_DIR"
+          node scripts/release-links.mjs --check "$UNZIP_DIR" --version "$VERSION"
 
       - name: Generate release notes
         run: |

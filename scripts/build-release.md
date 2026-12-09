@@ -73,7 +73,11 @@ Both shells call `node scripts/release-links.mjs <stage-dir> --version <version>
 
 ## Verifying a ZIP
 
-`node scripts/release-links.mjs --check <extracted-zip-dir>` checks an unzipped archive: the required entries are present (including `package.json` and `package-lock.json`), `docs/internal/` and `node_modules/` are absent, no relative link into the docs trees remains, and every published-site URL is a known route. `validate-plugin.yml`, `release.yml` and `release-zips.yml` run it on the exact ZIP that is built (and, for the release workflows, uploaded). `scripts/release-links.test.mjs` covers the mapping and the check.
+`node scripts/release-links.mjs --check <extracted-zip-dir>` checks an unzipped archive: the required entries are present (including both plugin manifests, `package.json` and `package-lock.json`), both manifests parse and, when `--version` is given, carry exactly that version (the build only rewrites the Claude manifest, so a stale Codex manifest fails a real release; the `0.0.0-ci-check` build in `validate-plugin.yml` passes no `--version`), `docs/internal/` and `node_modules/` are absent, every relative link resolves to a file in the archive (repo-only targets such as `docs/internal/`, `LICENSE` and `CONTRIBUTING.md` are rewritten to GitHub source URLs on \`main\`), and every published-site URL is a known route. `validate-plugin.yml`, `release.yml` and `release-zips.yml` run it on the exact ZIP that is built (and, for the release workflows, uploaded). `release-zips.yml` also checks out the requested tag on a manual dispatch and fails unless HEAD equals that tag's commit. `scripts/release-links.test.mjs` covers the mapping and the check.
+
+## Checkout-only tooling
+
+`scripts/pre-tag-validate.sh` and `scripts/pre-tag-validate.ps1` run the whole validator suite, and several validators read `site/src/content/`, which the ZIP does not ship. They are checkout-only. In an unzipped release, `npm ci` followed by the individual dependency-light validators (for example `node scripts/check-frontmatter-yaml.mjs`) works, but the full suite does not. The ZIP check does not try to make it run.
 
 ## Outputs
 

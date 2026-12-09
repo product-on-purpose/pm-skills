@@ -201,3 +201,77 @@ test('checkEntries reports missing and forbidden entries in an extracted archive
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('legacy docs/contributing and docs/releases links map to canonical routes; ../site/ maps to the homepage', () => {
+  const ctx = { root: ROOT, stageHas: () => false };
+  assert.equal(
+    mapLink('../../docs/contributing/release-runbook.md', 'library/sub-agent-samples/README.md', ctx).url,
+    `${SITE}/contributing/release-runbook/`,
+  );
+  assert.equal(
+    mapLink('../../docs/releases/Release_v2.24.0.md', 'skills/foundation-prioritized-action-plan/HISTORY.md', ctx).url,
+    `${SITE}/releases/Release_v2.24.0/`,
+  );
+  assert.equal(mapLink('../site/', 'docs/RESOURCES.md', ctx).url, `${SITE}/`);
+  // A target present in the archive is kept.
+  assert.equal(mapLink('../../docs/contributing/release-runbook.md', 'library/x/README.md', { root: ROOT, stageHas: () => true }), null);
+});
+
+test('repo-only targets map to GitHub source; the verifier flags a relative link absent from the archive', () => {
+  const ctx = { root: ROOT, stageHas: () => false };
+  const m = mapLink('../../docs/internal/skill-versioning.md', 'skills/deliver-prd/HISTORY.md', ctx);
+  assert.equal(m.url, 'https://github.com/product-on-purpose/pm-skills/blob/main/docs/internal/skill-versioning.md');
+  const dir = scratch({ 'skills/a/SKILL.md': '[x](references/nope.md) [y](./SKILL.md) [z](https://example.com/a)\n' });
+  try {
+    const c = checkTree(dir, ROOT);
+    assert.equal(c.remaining.length, 1);
+    assert.match(c.remaining[0].error, /absent from the archive/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('404 is validated through the manifest only, and a draft with a trailing comment is a draft', () => {
+  const ctx = { root: ROOT, stageHas: () => false };
+  assert.equal(mapLink('site/src/content/docs/404.md', 'README.md', ctx).url, `${SITE}/404.html`);
+  const dir = scratch({
+    'site/src/content/docs/pending.md': '---\ntitle: P\ndraft: true # pending\n---\n',
+    'site/src/content/docs/live.md': '---\ntitle: L\ndraft: false\n---\n',
+  });
+  try {
+    const c = { root: dir, routes: new Set(['/404.html']), stageHas: () => false };
+    assert.match(mapLink('site/src/content/docs/pending.md', 'README.md', c).error, /no published route/);
+    assert.equal(mapLink('site/src/content/docs/live.md', 'README.md', c).url, `${SITE}/live/`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a fence inside a blockquote or list item ends with its container', () => {
+  const D = 'site/src/content/docs/getting-started/platforms.md';
+  const quoted = ['> ```', '> [in](' + D + ')', '', `See [after](${D}).`, ''].join('\n');
+  const r = rewriteDocsLinks(quoted, 'README.md', noStage);
+  assert.equal(r.rewritten.length, 1);
+  assert.ok(r.text.includes(`[in](${D})`));
+  assert.ok(r.text.includes(`[after](${SITE}/getting-started/platforms/)`));
+  const listed = ['- item', '  ```', `  [in](${D})`, '', `[after](${D})`, ''].join('\n');
+  const r2 = rewriteDocsLinks(listed, 'README.md', noStage);
+  assert.equal(r2.rewritten.length, 1);
+});
+
+test('checkEntries requires both plugin manifests as parseable files with the release version', () => {
+  const dir = scratch({
+    '.claude-plugin/plugin.json': '{"version":"1.2.3"}',
+    '.codex-plugin/plugin.json': '{"version":"1.2.2"}',
+  });
+  try {
+    assert.deepEqual(checkEntries(dir).manifestProblems, []);
+    assert.equal(checkEntries(dir, '1.2.3').manifestProblems.length, 1);
+    rmSync(join(dir, '.codex-plugin'), { recursive: true });
+    assert.ok(checkEntries(dir).missing.includes('.codex-plugin/plugin.json'));
+    writeFileSync(join(dir, '.claude-plugin', 'plugin.json'), '{bad');
+    assert.match(checkEntries(dir).manifestProblems[0], /does not parse/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
