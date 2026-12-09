@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   phase: discover
   version: "2.3.0"
-  updated: 2026-10-30
+  updated: 2026-12-09
   category: research
   frameworks: [triple-diamond, lean-startup, design-thinking]
   author: product-on-purpose
