@@ -63,7 +63,7 @@ This folder contains 204 sample outputs, decomposing by release cohort as follow
 
 - **1 deliver-prd sample** - Brainshelf send-time controls, demonstrating the Agent Execution Contract section for an executor working without the authoring context
 
-75 + 12 + 3 + 7 + 15 + 3 + 21 + 21 + 3 + 12 + 3 + 3 + 18 + 3 + 2 + 1 + 1 = 203 itemized, which matches the on-disk corpus exactly. If you add a sample, update the headline total, its release cohort, and this line together.
+75 + 12 + 3 + 7 + 15 + 3 + 21 + 21 + 3 + 12 + 3 + 3 + 18 + 3 + 2 + 1 + 1 + 1 = 204 itemized, which matches the on-disk corpus exactly. If you add a sample, update the headline total, its release cohort, and this line together.
 
 The samples serve two purposes:
 
