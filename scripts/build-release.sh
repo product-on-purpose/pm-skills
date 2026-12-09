@@ -46,6 +46,8 @@ if command -v rsync >/dev/null 2>&1; then
     "$ROOT/.claude-plugin" \
     "$ROOT/.codex-plugin" \
     "$ROOT/library.json" \
+    "$ROOT/package.json" \
+    "$ROOT/package-lock.json" \
     "$ROOT/.claude/pm-skills-for-claude.md" \
     "$ROOT/README.md" "$ROOT/QUICKSTART.md" "$ROOT/AGENTS.md" "$ROOT/CHANGELOG.md" "$ROOT/docs" \
     "$STAGE/"
@@ -62,6 +64,8 @@ else
     "$ROOT/.claude-plugin" \
     "$ROOT/.codex-plugin" \
     "$ROOT/library.json" \
+    "$ROOT/package.json" \
+    "$ROOT/package-lock.json" \
     "$ROOT/.claude/pm-skills-for-claude.md" \
     "$ROOT/README.md" "$ROOT/QUICKSTART.md" "$ROOT/AGENTS.md" "$ROOT/CHANGELOG.md" "$ROOT/docs" \
     "$STAGE/"
@@ -77,7 +81,7 @@ if [[ -z "$NODE_CMD" ]]; then
   echo "node is required to rewrite docs links for the release ZIP."
   exit 1
 fi
-"$NODE_CMD" "$ROOT/scripts/release-links.mjs" "$STAGE"
+"$NODE_CMD" "$ROOT/scripts/release-links.mjs" "$STAGE" --version "$VERSION"
 
 # Ensure sample library is present in staged artifact.
 STAGE_SAMPLE_DIR="$STAGE/library/skill-output-samples"

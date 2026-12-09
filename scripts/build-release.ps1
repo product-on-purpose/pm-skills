@@ -35,6 +35,7 @@ $toCopy = @(
   ".claude-plugin",
   ".codex-plugin",
   "library.json",
+  "package.json","package-lock.json",
   ".claude/pm-skills-for-claude.md",
   "README.md","QUICKSTART.md","AGENTS.md","CHANGELOG.md","docs"
 )
@@ -51,7 +52,7 @@ Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $Stage "doc
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   throw "node is required to rewrite docs links for the release ZIP."
 }
-& node (Join-Path $Root "scripts/release-links.mjs") $Stage
+& node (Join-Path $Root "scripts/release-links.mjs") $Stage --version $Version
 if ($LASTEXITCODE -ne 0) { throw "release-links.mjs failed (exit $LASTEXITCODE)" }
 
 # Ensure sample library is present in staged artifact.
