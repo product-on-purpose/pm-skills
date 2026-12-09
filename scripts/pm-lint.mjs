@@ -1,0 +1,285 @@
+#!/usr/bin/env node
+// pm-lint.mjs - validate a saved PM artifact against its skill's output schema (M-40, issue #258).
+//
+// Usage:
+//   node scripts/pm-lint.mjs --skill=<name> --artifact=<path>      lint one saved artifact
+//   node scripts/pm-lint.mjs --skill=<name> --artifact=<path> --sample
+//                                                                  the file is a library sample: lint
+//                                                                  only its "## Output" section
+//   node scripts/pm-lint.mjs --skill=<name> --samples              lint every library sample of the skill
+//   node scripts/pm-lint.mjs --skill=<name> --artifact=<path> --dump
+//                                                                  print the object the schema validates
+//   Add --root=<dir> to lint against a different repository root (used by the tests).
+//
+// Exit: 0 = conforms, 1 = findings, 2 = usage or setup error (no schema declared, unreadable file).
+//
+// HOW A MARKDOWN ARTIFACT BECOMES AN OBJECT. A JSON Schema validates JSON, and a PM artifact is
+// Markdown. mapArtifact() converts one to the other with four rules, all derived from the heading
+// structure the skill's TEMPLATE.md already uses:
+//   1. YAML frontmatter, when present, becomes `frontmatter`. It is optional: library samples and
+//      most saved artifacts carry none.
+//   2. The first `# ` heading becomes `title`.
+//   3. Each `## ` heading becomes `sections["<heading text>"]`, with:
+//        line         1-based line of the heading in the file (used for diagnostics)
+//        text         everything under the heading, subsections included, HTML comments removed
+//        items        the column-0 bullet or numbered list items under the heading
+//        subsections  each `### ` heading mapped to { line, text }
+//   4. Headings inside fenced code blocks and HTML comments are ignored. `####` and deeper stay
+//      inside the text of their parent.
+// Schema keys are the template's own heading text, so the schema documents the template (REQ-2).
+// The full convention is in docs/internal/output-schema-convention.md.
+//
+// No model calls. Pure Node plus ajv and js-yaml (root devDependencies).
+
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import yaml from 'js-yaml';
+import Ajv2020 from 'ajv/dist/2020.js';
+
+export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const normalizeEol = (s) => s.replace(/\r\n/g, '\n');
+const FENCE = /^(`{3,}|~{3,})/;
+const ITEM = /^(?:[-*+]|\d+[.)])\s+(\S.*)$/;
+
+/** One Ajv instance shape shared by pm-lint and check-schema-validity.mjs. */
+export function createAjv() {
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  // REQ-8: the schema carries its own version, independent of the skill's metadata.version.
+  ajv.addKeyword({ keyword: 'schema_version', schemaType: 'string' });
+  return ajv;
+}
+
+/** Split optional YAML frontmatter off the top. Returns the body and the 0-based line offset of the body. */
+export function splitFrontmatter(text) {
+  const lines = normalizeEol(text).split('\n');
+  if (lines[0] !== '---') return { frontmatter: null, frontmatterError: null, lines, offset: 0 };
+  const end = lines.indexOf('---', 1);
+  if (end === -1) return { frontmatter: null, frontmatterError: 'frontmatter opens with --- but never closes', lines, offset: 0 };
+  let frontmatter = null;
+  let frontmatterError = null;
+  try {
+    const parsed = yaml.load(lines.slice(1, end).join('\n'));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) frontmatter = parsed;
+    else frontmatterError = 'frontmatter is not a mapping';
+  } catch (e) {
+    frontmatterError = `frontmatter does not parse as YAML (${e.reason || e.message})`;
+  }
+  return { frontmatter, frontmatterError, lines, offset: end + 1 };
+}
+
+/**
+ * Library samples wrap the artifact in a Scenario / Prompt / Output page. Return only the text
+ * under the first "## Output" heading, unwrapping a ```markdown fence when the sample uses one.
+ * `offset` is the 0-based file line of the first returned line, so diagnostics keep file line numbers.
+ */
+export function extractSampleOutput(text) {
+  const lines = normalizeEol(text).split('\n');
+  const at = lines.findIndex((l) => /^##\s+Output\s*$/.test(l));
+  if (at === -1) return null;
+  let start = at + 1;
+  while (start < lines.length && lines[start].trim() === '') start += 1;
+  if (start < lines.length && /^```(?:markdown|md)?\s*$/.test(lines[start])) {
+    let depth = 0;
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i += 1) {
+      if (/^```\S/.test(lines[i])) depth += 1;
+      else if (/^```\s*$/.test(lines[i])) {
+        if (depth === 0) { end = i; break; }
+        depth -= 1;
+      }
+    }
+    return { text: lines.slice(start + 1, end).join('\n'), offset: start + 1 };
+  }
+  return { text: lines.slice(at + 1).join('\n'), offset: at + 1 };
+}
+
+/** Map a Markdown artifact to the object its schema validates. `lineOffset` shifts line numbers to file lines. */
+export function mapArtifact(text, lineOffset = 0) {
+  const { frontmatter, frontmatterError, lines, offset } = splitFrontmatter(text);
+  const base = lineOffset + offset;
+  // Replace HTML comments with blank lines so line numbers stay stable.
+  const body = lines.slice(offset).join('\n').replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ''));
+  const out = { title: '', sections: {} };
+  if (frontmatter) out.frontmatter = frontmatter;
+  const problems = frontmatterError ? [{ line: lineOffset + 1, message: frontmatterError }] : [];
+
+  let fence = null;
+  let section = null;
+  let sub = null;
+  body.split('\n').forEach((raw, i) => {
+    const lineNo = base + i + 1;
+    const f = FENCE.exec(raw);
+    if (f) {
+      if (!fence) fence = f[1][0];
+      else if (f[1][0] === fence) fence = null;
+    }
+    const heading = fence || f ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(raw);
+    if (heading) {
+      const [, hashes, name] = heading;
+      if (hashes.length === 1) {
+        if (!out.title) { out.title = name; out.titleLine = lineNo; }
+        section = null; sub = null;
+        return;
+      }
+      if (hashes.length === 2) {
+        sub = null;
+        // A repeated H2 keeps the first occurrence; the later one is reported by pm-lint, not mapped.
+        section = out.sections[name] ? null : (out.sections[name] = { line: lineNo, text: '', items: [], subsections: {} });
+        if (!section) problems.push({ line: lineNo, message: `duplicate section "${name}" (the first one at line ${out.sections[name].line} is the one validated)` });
+        return;
+      }
+      if (section) {
+        sub = section.subsections[name] ? null : (section.subsections[name] = { line: lineNo, text: '' });
+        section.text += `${raw}\n`;
+        return;
+      }
+    }
+    if (!section) return;
+    section.text += `${raw}\n`;
+    if (sub) sub.text += `${raw}\n`;
+    if (!fence) {
+      const item = ITEM.exec(raw);
+      if (item) section.items.push(item[1].trim());
+    }
+  });
+  for (const s of Object.values(out.sections)) {
+    s.text = s.text.trim();
+    for (const ss of Object.values(s.subsections)) ss.text = ss.text.trim();
+  }
+  Object.defineProperty(out, 'problems', { value: problems, enumerable: false });
+  return out;
+}
+
+/** Resolve the skill's declared output schema. Throws an Error with a plain message on setup problems. */
+export function loadSkillSchema(root, skill) {
+  const skillFile = path.join(root, 'skills', skill, 'SKILL.md');
+  if (!existsSync(skillFile)) throw new Error(`no skill named "${skill}" (looked for ${path.relative(root, skillFile)})`);
+  const { frontmatter } = splitFrontmatter(readFileSync(skillFile, 'utf8'));
+  const declared = frontmatter?.metadata?.output_schema;
+  if (!declared) throw new Error(`skill "${skill}" declares no output schema (no metadata.output_schema in its SKILL.md)`);
+  const schemaFile = path.join(root, 'skills', skill, 'references', declared);
+  if (!existsSync(schemaFile)) throw new Error(`skill "${skill}" declares output_schema "${declared}" but skills/${skill}/references/${declared} does not exist`);
+  return { schema: JSON.parse(readFileSync(schemaFile, 'utf8')), schemaFile };
+}
+
+function lineFor(object, instancePath, fallback) {
+  // Walk the JSON pointer and keep the deepest `line` seen on the way down.
+  let node = object;
+  let line = fallback;
+  for (const raw of instancePath.split('/').slice(1)) {
+    const key = raw.replace(/~1/g, '/').replace(/~0/g, '~');
+    if (node == null || typeof node !== 'object') break;
+    node = node[key];
+    if (node && typeof node === 'object' && Number.isInteger(node.line)) line = node.line;
+  }
+  return line;
+}
+
+function describe(err, object) {
+  const parts = err.instancePath.split('/').slice(1).map((p) => p.replace(/~1/g, '/').replace(/~0/g, '~'));
+  const where = parts[0] === 'sections' && parts[1]
+    ? `section "${parts[1]}"${parts[2] ? ` ${parts.slice(2).join('.')}` : ''}`
+    : parts.join('.') || 'artifact';
+  switch (err.keyword) {
+    case 'required':
+      return parts[0] === 'sections' && parts.length === 1
+        ? `missing required section "## ${err.params.missingProperty}"`
+        : `${where}: missing required property "${err.params.missingProperty}"`;
+    case 'minLength': return parts.at(-1) === 'text' && parts[1] ? `section "${parts[1]}" is empty` : `${where} is empty`;
+    case 'minItems': return parts.at(-1) === 'items' && parts[1]
+      ? `section "${parts[1]}" has no list items (at least ${err.params.limit} required)`
+      : `${where} needs at least ${err.params.limit} item(s)`;
+    case 'pattern': return `${where} does not match ${err.params.pattern} (found "${parts.reduce((n, p) => (n == null ? n : n[p]), object)}")`;
+    case 'const': return `${where} must be ${JSON.stringify(err.params.allowedValue)}`;
+    default: return `${where}: ${err.message}`;
+  }
+}
+
+/** Validate artifact text. Returns { schemaVersion, diagnostics: [{ line, message }], object }. */
+export function lintText(schema, text, lineOffset = 0) {
+  const object = mapArtifact(text, lineOffset);
+  const ajv = createAjv();
+  const validate = ajv.compile(schema);
+  const fallbackLine = object.titleLine || lineOffset + 1;
+  const diagnostics = [...object.problems];
+  if (!validate(object)) {
+    for (const err of validate.errors) {
+      diagnostics.push({ line: lineFor(object, err.instancePath, fallbackLine), message: describe(err, object) });
+    }
+  }
+  diagnostics.sort((a, b) => a.line - b.line);
+  return { schemaVersion: schema.schema_version, diagnostics, object };
+}
+
+export function lintFile(root, skill, file, { sample = false } = {}) {
+  const { schema } = loadSkillSchema(root, skill);
+  const text = readFileSync(file, 'utf8');
+  if (!sample) return lintText(schema, text, 0);
+  const extracted = extractSampleOutput(text);
+  if (!extracted) return { schemaVersion: schema.schema_version, diagnostics: [{ line: 1, message: 'no "## Output" section found in this library sample' }], object: null };
+  return lintText(schema, extracted.text, extracted.offset);
+}
+
+export function sampleFiles(root, skill) {
+  const dir = path.join(root, 'library', 'skill-output-samples', skill);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'README.md').sort().map((f) => path.join(dir, f));
+}
+
+function parseArgs(argv) {
+  const args = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const m = /^--([a-z-]+)(?:=(.*))?$/.exec(argv[i]);
+    if (!m) throw new Error(`unrecognized argument: ${argv[i]}`);
+    args[m[1]] = m[2] !== undefined ? m[2] : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true);
+  }
+  return args;
+}
+
+function main(argv) {
+  let args;
+  try { args = parseArgs(argv); } catch (e) { console.error(e.message); return 2; }
+  const root = args.root ? path.resolve(args.root) : REPO_ROOT;
+  if (typeof args.skill !== 'string' || (!args.artifact && !args.samples)) {
+    console.error('usage: node scripts/pm-lint.mjs --skill=<name> (--artifact=<path> [--sample] [--dump] | --samples)');
+    return 2;
+  }
+  try {
+    if (args.samples) {
+      const files = sampleFiles(root, args.skill);
+      if (!files.length) { console.error(`no library samples found for ${args.skill}`); return 2; }
+      let passed = 0;
+      for (const file of files) {
+        const r = lintFile(root, args.skill, file, { sample: true });
+        const rel = path.relative(root, file).replace(/\\/g, '/');
+        if (r.diagnostics.length) {
+          console.log(`✗ ${rel}`);
+          for (const d of r.diagnostics) console.log(`    ${rel}:${d.line}: ${d.message}`);
+        } else { passed += 1; console.log(`✓ ${rel}`); }
+      }
+      console.log(`${args.skill}: ${passed}/${files.length} library samples conform (info only)`);
+      return passed === files.length ? 0 : 1;
+    }
+    const file = path.resolve(args.artifact);
+    if (!existsSync(file)) { console.error(`artifact not found: ${args.artifact}`); return 2; }
+    const r = lintFile(root, args.skill, file, { sample: Boolean(args.sample) });
+    if (args.dump) { console.log(JSON.stringify(r.object, null, 2)); return 0; }
+    const rel = path.relative(process.cwd(), file).replace(/\\/g, '/');
+    if (!r.diagnostics.length) {
+      console.log(`✓ ${rel} conforms to the ${args.skill} output schema v${r.schemaVersion}`);
+      return 0;
+    }
+    for (const d of r.diagnostics) console.log(`✗ ${rel}:${d.line}: ${d.message}`);
+    console.log(`FAIL: ${r.diagnostics.length} problem(s) against the ${args.skill} output schema v${r.schemaVersion}`);
+    return 1;
+  } catch (e) {
+    console.error(e.message);
+    return 2;
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  process.exitCode = main(process.argv.slice(2));
+}
