@@ -528,7 +528,8 @@ jobs:
       - name: pm-lint output schemas against artifacts and library samples (ADVISORY; M-40)
         # Unit tests plus a valid and a deliberately broken PRD fixture. The sample lines are
         # information only: they record how many library samples of the three v1 families
-        # conform (REQ-7 needs one per family; the unit tests assert it). Advisory per OQ-2.
+        # conform (REQ-7 needs one per family; this step is where that floor is watched, because the
+        # enforcing npm test suite deliberately reads no live library file). Advisory per OQ-2.
         # Promote to enforcing with the schema checks above, after one cycle with no false fires.
         if: always()
         continue-on-error: true

@@ -98,11 +98,35 @@ test('currency: a section added to the template but not the schema is reported',
 
 test('currency: a required section removed from the template is reported', () => {
   const p = withFixture({ template: '# Demo: x\n\n## Two\n\ntext\n' }, (r) => checkSkillCurrency(r, 'demo'));
-  assert.ok(p.some((x) => /requires section "One"/.test(x)));
+  assert.ok(p.some((x) => /schema declares section "One"/.test(x)));
 });
 
-test('currency: an optional section absent from the template is fine', () => {
-  assert.deepEqual(withFixture({ template: '# Demo: x\n\n## One\n\ntext\n' }, (r) => checkSkillCurrency(r, 'demo')), []);
+test('currency: an optional section removed from the template is reported', () => {
+  const p = withFixture({ template: '# Demo: x\n\n## One\n\ntext\n' }, (r) => checkSkillCurrency(r, 'demo'));
+  assert.ok(p.some((x) => /schema declares section "Two"/.test(x)));
+});
+
+test('currency: swapped required sections are reported', () => {
+  const schema = { ...GOOD_SCHEMA, properties: { sections: { type: 'object', required: ['One', 'Two'], properties: { One: { type: 'object' }, Two: { type: 'object' } } } } };
+  const p = withFixture({ schema, template: '# Demo: x\n\n## Two\n\ntext\n\n## One\n\ntext\n' }, (r) => checkSkillCurrency(r, 'demo'));
+  assert.ok(p.some((x) => /different order/.test(x)));
+});
+
+test('a schema whose sections map is just { type: object } is a contract error', () => {
+  const schema = { ...GOOD_SCHEMA, properties: { sections: { type: 'object' } } };
+  const p = withFixture({ schema }, (r) => checkSkillSchema(r, 'demo'));
+  assert.ok(p.some((x) => /contract error: properties\.sections must declare/.test(x)));
+  assert.ok(p.some((x) => /contract error: properties\.sections\.required/.test(x)));
+});
+
+test('a schema with an empty required list is a contract error', () => {
+  const schema = { ...GOOD_SCHEMA, properties: { sections: { type: 'object', required: [], properties: { One: { type: 'object' } } } } };
+  assert.ok(withFixture({ schema }, (r) => checkSkillSchema(r, 'demo')).some((x) => /required must list at least one/.test(x)));
+});
+
+test('currency: a weakened schema cannot be compared and is reported', () => {
+  const schema = { ...GOOD_SCHEMA, properties: { sections: { type: 'object' } } };
+  assert.match(withFixture({ schema }, (r) => checkSkillCurrency(r, 'demo'))[0], /cannot be compared/);
 });
 
 // The repository's own schemas are deliberately NOT asserted here. This file runs under the

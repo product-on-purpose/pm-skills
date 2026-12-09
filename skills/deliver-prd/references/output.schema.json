@@ -23,8 +23,7 @@
         "Technical Considerations",
         "Dependencies & Risks",
         "Timeline & Milestones",
-        "Open Questions",
-        "Appendix"
+        "Open Questions"
       ],
       "properties": {
         "Overview": {
@@ -55,6 +54,7 @@
           "$ref": "#/$defs/section"
         },
         "Appendix": {
+          "$comment": "Included only when supporting material exists (deliver-prd SKILL.md, Output Format). A complete PRD with nothing to append omits it.",
           "$ref": "#/$defs/section"
         },
         "AI Behavior and Evaluation": {

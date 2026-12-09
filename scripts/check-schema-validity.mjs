@@ -13,13 +13,15 @@
 //   3. the file is JSON, declares the 2020-12 dialect, and compiles in strict mode
 //   4. schema_version is a MAJOR.MINOR.PATCH string (REQ-8)
 //   5. every name in `required` appears in the matching `properties`, for the artifact and its sections
+//   6. contract error: `sections` must declare a non-empty properties map and a non-empty required list
 //
-// Currency (OQ-3 = A, advisory), per skill with a schema:
-//   a required section must still be an H2 in references/TEMPLATE.md
-//   an H2 in the template must still be a section the schema knows (required or optional)
-// OQ-3 asks that a template change and its schema change land in the same PR. A PR-diff check would
-// only run on pull_request events and would fire on wording-only template edits. This content check
-// catches the same drift on every run, without a base ref, so it is the one wired into CI.
+// Currency (OQ-3 = A, advisory), per skill with a schema. It compares section NAMES and ORDER only:
+//   a section the schema declares, required or optional, must still be an H2 in TEMPLATE.md
+//   an H2 in the template must still be a section the schema declares
+//   the required sections must appear in the same order in the schema and the template
+// It does not see wording changes, subsection changes, or changes to what a section must contain.
+// A PR-diff check would run only on pull_request events and would fire on wording-only template edits.
+// This content check catches name and order drift on every run, without a base ref.
 //
 // Exit: 0 = clean (or no schemas), 1 = findings.
 
@@ -73,7 +75,14 @@ export function checkSkillSchema(root, skill) {
   if (typeof schema.title !== 'string' || !schema.title.trim()) problems.push('title is missing');
   if (schema.type !== 'object') problems.push('type must be "object"');
   missingRequired(schema, 'top level', problems);
-  missingRequired(schema.properties?.sections, 'sections', problems);
+  const sectionsDef = schema.properties?.sections;
+  if (!sectionsDef || typeof sectionsDef.properties !== 'object' || sectionsDef.properties === null || !Object.keys(sectionsDef.properties).length) {
+    problems.push('contract error: properties.sections must declare a non-empty properties map, or the schema validates nothing');
+  }
+  if (!sectionsDef || !Array.isArray(sectionsDef.required) || !sectionsDef.required.length) {
+    problems.push('contract error: properties.sections.required must list at least one required section');
+  }
+  missingRequired(sectionsDef, 'sections', problems);
   try {
     createAjv().compile(schema);
   } catch (e) {
@@ -93,14 +102,25 @@ export function checkSkillCurrency(root, skill) {
   let schema;
   try { schema = JSON.parse(readFileSync(schemaFile, 'utf8')); } catch { return []; }
   const sections = schema.properties?.sections;
-  if (!sections?.properties) return [];
-  const inTemplate = new Set(Object.keys(mapArtifact(readFileSync(templateFile, 'utf8')).sections));
-  const problems = [];
-  for (const name of sections.required || []) {
-    if (!inTemplate.has(name)) problems.push(`schema requires section "${name}", which TEMPLATE.md no longer has`);
+  if (!sections?.properties || !Array.isArray(sections.required) || !sections.required.length) {
+    return ['the schema declares no section map or no required sections, so it cannot be compared with the template'];
   }
-  for (const name of inTemplate) {
+  const templateOrder = Object.keys(mapArtifact(readFileSync(templateFile, 'utf8')).sections);
+  const inTemplate = new Set(templateOrder);
+  const problems = [];
+  // Every section the schema declares, required or optional, must still be a template H2.
+  for (const name of Object.keys(sections.properties)) {
+    if (!inTemplate.has(name)) problems.push(`schema declares section "${name}", which TEMPLATE.md no longer has`);
+  }
+  // Every template H2 must be a section the schema declares.
+  for (const name of templateOrder) {
     if (!(name in sections.properties)) problems.push(`TEMPLATE.md has section "${name}", which the schema does not know; update the schema in the same change`);
+  }
+  // The schema lists required sections in template order, so a reorder in either file shows up here.
+  const templateRequired = templateOrder.filter((n) => sections.required.includes(n));
+  const schemaRequired = sections.required.filter((n) => inTemplate.has(n));
+  if (templateRequired.join('\u0000') !== schemaRequired.join('\u0000')) {
+    problems.push(`required sections are in a different order: template [${templateRequired.join(', ')}] versus schema [${schemaRequired.join(', ')}]`);
   }
   return problems;
 }

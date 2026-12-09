@@ -10,6 +10,10 @@
 //   node scripts/pm-lint.mjs --skill=<name> --artifact=<path> --dump
 //                                                                  print the object the schema validates
 //   Add --root=<dir> to lint against a different repository root (used by the tests).
+//   --dump keeps the object on stdout and prints the findings on stderr; the exit status is unchanged.
+//
+// Install first: this script needs ajv and js-yaml. Run `npm ci` at the root of the clone, marketplace
+// copy or unzipped release before the first run. Without it, Node fails with a module-not-found error.
 //
 // Exit: 0 = conforms, 1 = findings, 2 = usage or setup error (no schema declared, unreadable file).
 //
@@ -21,7 +25,8 @@
 //   2. The first `# ` heading becomes `title`.
 //   3. Each `## ` heading becomes `sections["<heading text>"]`, with:
 //        line         1-based line of the heading in the file (used for diagnostics)
-//        text         everything under the heading, subsections included, HTML comments removed
+//        text         the body under the heading, subsection bodies included, with heading lines and
+//                     HTML comments removed (so an outline of bare headings is empty)
 //        items        the column-0 bullet or numbered list items under the heading
 //        subsections  each `### ` heading mapped to { line, text }
 //   4. Headings inside fenced code blocks and HTML comments are ignored. `####` and deeper stay
@@ -40,7 +45,18 @@ import Ajv2020 from 'ajv/dist/2020.js';
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const normalizeEol = (s) => s.replace(/\r\n/g, '\n');
-const FENCE = /^(`{3,}|~{3,})/;
+// CommonMark fences: up to 3 spaces of indent, then 3 or more backticks or tildes. A closing fence
+// uses the same character, at least as many of them, and nothing else on the line.
+const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+export function fenceOpen(line) {
+  const m = FENCE_OPEN.exec(line);
+  if (!m || (m[1][0] === '`' && m[2].includes('`'))) return null;
+  return { ch: m[1][0], len: m[1].length, info: m[2].trim() };
+}
+export function fenceCloses(line, open) {
+  const m = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
+  return Boolean(m) && m[1][0] === open.ch && m[1].length >= open.len;
+}
 const ITEM = /^(?:[-*+]|\d+[.)])\s+(\S.*)$/;
 
 /** One Ajv instance shape shared by pm-lint and check-schema-validity.mjs. */
@@ -80,12 +96,16 @@ export function extractSampleOutput(text) {
   if (at === -1) return null;
   let start = at + 1;
   while (start < lines.length && lines[start].trim() === '') start += 1;
-  if (start < lines.length && /^```(?:markdown|md)?\s*$/.test(lines[start])) {
+  const open = start < lines.length ? fenceOpen(lines[start]) : null;
+  if (open && open.ch === '`' && /^(markdown|md)?$/.test(open.info)) {
+    // A longer outer fence ignores shorter inner fences. With a 3-backtick outer fence, an inner
+    // fence that has an info string (```js) opens a nested block, and its bare closer is not ours.
     let depth = 0;
     let end = lines.length;
     for (let i = start + 1; i < lines.length; i += 1) {
-      if (/^```\S/.test(lines[i])) depth += 1;
-      else if (/^```\s*$/.test(lines[i])) {
+      const inner = fenceOpen(lines[i]);
+      if (open.len === 3 && inner && inner.ch === '`' && inner.len === 3 && inner.info) depth += 1;
+      else if (fenceCloses(lines[i], open)) {
         if (depth === 0) { end = i; break; }
         depth -= 1;
       }
@@ -110,12 +130,15 @@ export function mapArtifact(text, lineOffset = 0) {
   let sub = null;
   body.split('\n').forEach((raw, i) => {
     const lineNo = base + i + 1;
-    const f = FENCE.exec(raw);
-    if (f) {
-      if (!fence) fence = f[1][0];
-      else if (f[1][0] === fence) fence = null;
+    let fenceLine = false;
+    if (fence) {
+      fenceLine = true;
+      if (fenceCloses(raw, fence)) fence = null;
+    } else {
+      const o = fenceOpen(raw);
+      if (o) { fence = o; fenceLine = true; }
     }
-    const heading = fence || f ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(raw);
+    const heading = fence || fenceLine ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(raw);
     if (heading) {
       const [, hashes, name] = heading;
       if (hashes.length === 1) {
@@ -132,8 +155,7 @@ export function mapArtifact(text, lineOffset = 0) {
       }
       if (section) {
         sub = section.subsections[name] ? null : (section.subsections[name] = { line: lineNo, text: '' });
-        section.text += `${raw}\n`;
-        return;
+        return; // the heading line is a label, not content: it never counts toward `text`
       }
     }
     if (!section) return;
@@ -243,7 +265,7 @@ function main(argv) {
   try { args = parseArgs(argv); } catch (e) { console.error(e.message); return 2; }
   const root = args.root ? path.resolve(args.root) : REPO_ROOT;
   if (typeof args.skill !== 'string' || (!args.artifact && !args.samples)) {
-    console.error('usage: node scripts/pm-lint.mjs --skill=<name> (--artifact=<path> [--sample] [--dump] | --samples)');
+    console.error('usage: node scripts/pm-lint.mjs --skill=<name> (--artifact=<path> [--sample] [--dump] | --samples)\nrun `npm ci` at the repository root first (ajv and js-yaml are root dependencies)');
     return 2;
   }
   try {
@@ -265,14 +287,16 @@ function main(argv) {
     const file = path.resolve(args.artifact);
     if (!existsSync(file)) { console.error(`artifact not found: ${args.artifact}`); return 2; }
     const r = lintFile(root, args.skill, file, { sample: Boolean(args.sample) });
-    if (args.dump) { console.log(JSON.stringify(r.object, null, 2)); return 0; }
+    // With --dump the mapped object owns stdout, so the verdict goes to stderr. The exit status is the same.
+    const say = args.dump ? console.error : console.log;
+    if (args.dump) console.log(JSON.stringify(r.object, null, 2));
     const rel = path.relative(process.cwd(), file).replace(/\\/g, '/');
     if (!r.diagnostics.length) {
-      console.log(`✓ ${rel} conforms to the ${args.skill} output schema v${r.schemaVersion}`);
+      say(`✓ ${rel} conforms to the ${args.skill} output schema v${r.schemaVersion}`);
       return 0;
     }
-    for (const d of r.diagnostics) console.log(`✗ ${rel}:${d.line}: ${d.message}`);
-    console.log(`FAIL: ${r.diagnostics.length} problem(s) against the ${args.skill} output schema v${r.schemaVersion}`);
+    for (const d of r.diagnostics) say(`✗ ${rel}:${d.line}: ${d.message}`);
+    say(`FAIL: ${r.diagnostics.length} problem(s) against the ${args.skill} output schema v${r.schemaVersion}`);
     return 1;
   } catch (e) {
     console.error(e.message);

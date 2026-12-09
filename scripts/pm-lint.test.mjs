@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mapArtifact, extractSampleOutput, lintText, lintFile, loadSkillSchema, sampleFiles, REPO_ROOT } from './pm-lint.mjs';
+import { mapArtifact, extractSampleOutput, lintText, lintFile, loadSkillSchema, REPO_ROOT } from './pm-lint.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VALID = path.join(HERE, 'fixtures', 'pm-lint', 'prd-valid.md');
@@ -94,17 +95,6 @@ test('an OKR set missing a required section fails, and the optional Disclosure s
   assert.match(bad.diagnostics[0].message, /missing required section "## Quality Audit"/);
 });
 
-// ---- REQ-7: the schemas accept the library's own reference output ----
-
-for (const skill of FAMILIES) {
-  test(`REQ-7: at least one ${skill} library sample conforms`, () => {
-    const files = sampleFiles(REPO_ROOT, skill);
-    assert.ok(files.length > 0, 'the family has library samples');
-    const passing = files.filter((f) => lintFile(REPO_ROOT, skill, f, { sample: true }).diagnostics.length === 0);
-    assert.ok(passing.length >= 1, `${skill}: no library sample conforms`);
-  });
-}
-
 // ---- the CLI ----
 
 test('CLI exits 0 on the valid fixture and 1 on the broken one', () => {
@@ -123,7 +113,70 @@ test('CLI exits 2 on a missing skill, a skill with no schema, and missing argume
   assert.equal(cli('--skill=deliver-prd').code, 2);
 });
 
-test('CLI --samples lints the library samples of a family', () => {
-  const r = cli('--skill=measure-experiment-design', '--samples');
-  assert.match(r.out, /\d+\/\d+ library samples conform/);
+test('CLI --dump keeps the object on stdout, the findings on stderr, and the same exit status', () => {
+  const ok = cli('--skill=deliver-prd', `--artifact=${VALID}`, '--dump');
+  assert.equal(ok.code, 0);
+  assert.equal(JSON.parse(ok.out).title, 'PRD: Saved Searches');
+  const bad = cli('--skill=deliver-prd', `--artifact=${BROKEN}`, '--dump');
+  assert.equal(bad.code, 1);
+  assert.ok(JSON.parse(bad.out).sections, 'stdout is still pure JSON');
+  assert.match(bad.err, /missing required section "## Scope"/);
 });
+
+// ---- regressions from the first adversarial review ----
+
+const prdSchema = () => loadSkillSchema(REPO_ROOT, 'deliver-prd').schema;
+const VALID_TEXT = readFileSync(VALID, 'utf8');
+
+test('a complete PRD with no Appendix conforms (Appendix is conditional in the skill)', () => {
+  const noAppendix = VALID_TEXT.slice(0, VALID_TEXT.indexOf('## Appendix'));
+  assert.ok(!noAppendix.includes('Appendix'));
+  assert.deepEqual(lintText(prdSchema(), noAppendix).diagnostics, []);
+});
+
+test('an outline of bare subsection headings does not count as content', () => {
+  const { schema } = loadSkillSchema(REPO_ROOT, 'measure-experiment-design');
+  const names = ['Overview', 'Hypothesis', 'Background', 'Variants', 'Metrics', 'Sample Size & Duration', 'Audience Targeting', 'Success Criteria', 'Risks & Mitigations', 'Implementation Notes', 'References'];
+  const doc = (variants) => ['# Experiment Design: X', ...names.map((n) => (n === 'Variants' ? variants : `## ${n}\n\ntext\n`))].join('\n');
+  assert.deepEqual(lintText(schema, doc('## Variants\n\n### Control (A)\n\nstays as is\n\n### Treatment (B)\n\nnew flow\n')).diagnostics, []);
+  const bad = lintText(schema, doc('## Variants\n\n### Control (A)\n\n### Treatment (B)\n'));
+  assert.equal(bad.diagnostics.length, 1);
+  assert.match(bad.diagnostics[0].message, /section "Variants" is empty/);
+});
+
+test('a 3-backtick line inside a 4-backtick fence does not close it', () => {
+  const text = ['# T', '## Real', '````markdown', '## Fake', '```', '## AlsoFake', '```', '````', '## After'].join('\n');
+  assert.deepEqual(Object.keys(mapArtifact(text).sections), ['Real', 'After']);
+});
+
+test('a tilde fence is not closed by backticks, and a shorter closer does not close a longer opener', () => {
+  const text = ['# T', '~~~~', '## Fake', '```', '~~~', '## StillFake', '~~~~', '## Real'].join('\n');
+  assert.deepEqual(Object.keys(mapArtifact(text).sections), ['Real']);
+});
+
+test('extractSampleOutput honors a 4-backtick outer fence around 3-backtick blocks', () => {
+  const text = ['## Output', '', '````markdown', '# PRD: X', '## Scope', '```js', 'x', '```', 'after', '````', 'tail'].join('\n');
+  const r = extractSampleOutput(text);
+  assert.equal(r.text.split('\n').at(-1), 'after');
+});
+
+test('a library-sample wrapper lints only its Output section', () => {
+  const wrapped = ['---', 'artifact: prd', '---', '', '# Sample', '', '## Prompt', '', 'ask', '', '## Output', '', VALID_TEXT.replace(/^---[\s\S]*?---\n/, '')].join('\n');
+  const r = extractSampleOutput(wrapped);
+  assert.deepEqual(lintText(prdSchema(), r.text, r.offset).diagnostics, []);
+});
+
+for (const skill of ['deliver-prd', 'foundation-okr-writer', 'measure-experiment-design']) {
+  test(`${skill}: a document built from the schema's required sections conforms, and dropping any one fails`, () => {
+    const { schema } = loadSkillSchema(REPO_ROOT, skill);
+    const required = schema.properties.sections.required;
+    assert.ok(required.length >= 9, 'the schema requires the full section list');
+    const doc = (omit) => ['# Title: x', ...required.filter((n) => n !== omit).map((n) => `## ${n}\n\ntext\n`)].join('\n');
+    assert.deepEqual(lintText(schema, doc(null)).diagnostics, []);
+    for (const name of required) {
+      const d = lintText(schema, doc(name)).diagnostics;
+      assert.equal(d.length, 1, `${skill} without ${name}`);
+      assert.match(d[0].message, new RegExp(`missing required section "## ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+    }
+  });
+}
