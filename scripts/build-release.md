@@ -43,7 +43,9 @@ The `v` prefix is stripped automatically (`v2.6.0` becomes `2.6.0`).
    - `.claude-plugin/` (plugin manifest)
    - `.claude/pm-skills-for-claude.md`
    - `README.md`, `QUICKSTART.md`, `AGENTS.md`, `CHANGELOG.md`
+   - `package.json` and `package-lock.json` (never `node_modules/`), so `npm ci` followed by the repo validators works in an unzipped release.
    - Then removes `docs/internal/` from the stage (maintainer-only, never shipped).
+   - Then rewrites relative links into `site/src/content/docs/` to absolute published-site URLs (see "Docs link rewrite" below).
    - `agents/` carries the 6 sub-agent docs the `utility-pm-*` dispatch skills read; `hooks/` carries the activation hooks (`hooks.json`).
 3. **Validates staged sample library content**:
    - Asserts `library/skill-output-samples/` exists in stage.
@@ -59,6 +61,24 @@ The `v` prefix is stripped automatically (`v2.6.0` becomes `2.6.0`).
 7. **Generates SHA256 checksum** (`dist/pm-skills-vX.Y.Z.zip.sha256`).
 8. **Writes `dist/manifest.txt`** with version, filename, and hash.
 
+## Docs link rewrite
+
+Skills, workflows, `docs/` and the root README link to docs pages with relative paths such as `../../site/src/content/docs/concepts/foo.md`, or through the retired `docs/guides|concepts|reference/` spelling. Those links work in a git clone and in a marketplace install. The ZIP ships neither tree, so inside an unzipped release they would be dead.
+
+Both shells call `node scripts/release-links.mjs <stage-dir> --version <version>` on the staged tree, so they cannot drift. The helper rewrites each such link to `https://product-on-purpose.github.io/pm-skills/<slug>/`, keeps any `#anchor`, and leaves every other link alone. `docs/RESOURCES.md` is the exception: its "Repo source" column becomes GitHub blob URLs pinned to the tag `v<version>`, while its "Live page" column stays on the site.
+
+- Matching handles blockquote and list prefixes, reference definitions, and angle-bracket destinations with titles and fragments. Fenced code (by fence character and length) and inline code are skipped. A destination split across lines fails the build.
+- Routes are validated against `scripts/route-manifest.txt`, plus any non-draft page that exists under `site/src/content/docs/`. A misspelled slug, a draft page, or a missing page fails the build.
+- Line endings are preserved, and the in-repo files are never modified.
+
+## Verifying a ZIP
+
+`node scripts/release-links.mjs --check <extracted-zip-dir>` checks an unzipped archive: the required entries are present (including both plugin manifests, `package.json` and `package-lock.json`), both manifests parse and, when `--version` is given, carry exactly that version (the build only rewrites the Claude manifest, so a stale Codex manifest fails a real release; the `0.0.0-ci-check` build in `validate-plugin.yml` passes no `--version`), `docs/internal/` and `node_modules/` are absent, every relative link resolves to a file in the archive (repo-only targets such as `docs/internal/`, `LICENSE` and `CONTRIBUTING.md` are rewritten to GitHub source URLs on \`main\`), and every published-site URL is a known route. `validate-plugin.yml`, `release.yml` and `release-zips.yml` run it on the exact ZIP that is built (and, for the release workflows, uploaded). `release-zips.yml` also checks out the requested tag on a manual dispatch and fails unless HEAD equals that tag's commit. `scripts/release-links.test.mjs` covers the mapping and the check.
+
+## Checkout-only tooling
+
+`scripts/pre-tag-validate.sh` and `scripts/pre-tag-validate.ps1` run the whole validator suite, and several validators read `site/src/content/`, which the ZIP does not ship. They are checkout-only. In an unzipped release, `npm ci` followed by the individual dependency-light validators (for example `node scripts/check-frontmatter-yaml.mjs`) works, but the full suite does not. The ZIP check does not try to make it run.
+
 ## Outputs
 
 | File | Description |
@@ -69,6 +89,7 @@ The `v` prefix is stripped automatically (`v2.6.0` becomes `2.6.0`).
 
 ## Prerequisites
 
+- **Node.js**: Required by both shells for the docs link rewrite.
 - **Bash**: Requires one of: `zip`, `python3`/`python`. Checksum requires `sha256sum` or `python3`/`python`.
 - **PowerShell**: No external dependencies beyond standard cmdlets.
 - Both require `sync-claude` to be present (called automatically).

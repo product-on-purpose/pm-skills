@@ -28,6 +28,14 @@ jobs:
       - name: Build release artifact
         run: ./scripts/build-release.sh "$VERSION"
 
+      - name: Verify the release ZIP (links and required entries)
+        run: |
+          set -euo pipefail
+          ZIP_FILE="dist/pm-skills-v${VERSION}.zip"
+          UNZIP_DIR="$(mktemp -d)"
+          unzip -q "$ZIP_FILE" -d "$UNZIP_DIR"
+          node scripts/release-links.mjs --check "$UNZIP_DIR" --version "$VERSION"
+
       - name: Generate release notes
         run: |
           cat << 'EOF' > RELEASE_NOTES.md
