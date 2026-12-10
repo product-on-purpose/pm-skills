@@ -2,13 +2,13 @@
 
 | Version | Date | Release | Effort | Type | Summary |
 |---------|------|---------|--------|------|---------|
-| 1.1.1 | 2026-12-08 | unreleased | #356 | patch | The draft code block in the template gains one placeholder edge, so it renders instead of showing an empty diagram. |
+| 1.1.1 | 2026-12-08 | v2.36.0 | #356 | patch | The draft code block in the template gains one placeholder edge, so it renders instead of showing an empty diagram. |
 | 1.1.0 | 2026-07-05 | v2.31.0 | WS-Z5 | minor | Reciprocal When NOT to Use pointer to `discover-journey-map`; collision pair declared with new trigger fixtures. |
 | 1.0.0 | 2026-04-07 | v2.10.0 | F-16 | baseline | Prior published version: teaches PMs to create syntactically valid mermaid diagrams across all 15 diagram types with a dual-lens navigation system. |
 
 ## 1.1.1 (2026-12-08)
 
-Unreleased. Effort: [#356](https://github.com/product-on-purpose/pm-skills/issues/356).
+Released in [v2.36.0](../../site/src/content/docs/releases/Release_v2.36.0.md). Effort: [#356](https://github.com/product-on-purpose/pm-skills/issues/356).
 
 The "Draft Mermaid Code" block in `references/TEMPLATE.md` held only `%%` comments. A renderer draws such a block as an empty box, which is how the template appeared on the docs site. The block now carries one placeholder edge, so it renders and still reads as a slot to replace. No instruction, section or checklist item changed.
 
