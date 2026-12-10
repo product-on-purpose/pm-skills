@@ -33,7 +33,7 @@
   <a href="https://skills.sh/product-on-purpose/pm-skills">
     <img src="https://img.shields.io/badge/skills.sh-install-6f42c1.svg?style=flat-square" alt="Install via skills.sh">
   </a>
-  <a href="CONTRIBUTING.md">
+  <a href="https://github.com/product-on-purpose/pm-skills/blob/main/CONTRIBUTING.md">
     <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square" alt="PRs Welcome">
   </a>
 </p>

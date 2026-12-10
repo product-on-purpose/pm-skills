@@ -38,7 +38,7 @@ The two samples show both conditional AI sections of `deliver-prd` in use for th
 
 The release ZIP does not contain the docs site. Until now, the skills inside it carried relative links into that missing folder, so those links were dead for anyone who installed from the ZIP. v2.35.0 recorded this as a known limit.
 
-The build now rewrites each of those links to its page on the published docs site, and links to repository-only files to their GitHub source. Before any upload, the release workflows unpack the exact archive and check it. Both plugin manifests must be present and match the version, internal planning docs must be absent, and every remaining relative link must resolve inside the archive.
+The build now rewrites each of those links to its page on the published docs site, and links to repository-only files to their GitHub source. Before any upload, the release workflows unpack the exact archive and check it. Both plugin manifests must be present and match the version, internal planning docs must be absent, and every remaining relative Markdown link must resolve inside the archive.
 
 ## Output contracts a machine can check
 

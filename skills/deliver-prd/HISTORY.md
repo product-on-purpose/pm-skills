@@ -26,7 +26,7 @@ What this supports: with a smaller model and thin inputs, the template helps pro
 
 Released in [v2.36.0](../../site/src/content/docs/releases/Release_v2.36.0.md). Effort: M-40 (artifact schemas, [#258](https://github.com/product-on-purpose/pm-skills/issues/258)).
 
-Adds a machine-readable output contract beside the template. The schema lists the nine required top-level sections of `references/TEMPLATE.md`. `Appendix` and the two conditional sections are optional, because the skill includes them only when they apply. It is lenient: subsections are free-form. Adoption is opt-in. The skill's prose contract, instructions and template are unchanged. The 4 library PRD samples pass the schema. Earlier saved PRDs have not been checked, and a PRD that omits a required section would fail the linter.
+Adds a machine-readable output contract beside the template. The schema lists the nine required top-level sections of `references/TEMPLATE.md`. `Appendix` and the two conditional sections are optional, because the skill includes them only when they apply. It is lenient: subsections are free-form. Adoption is opt-in. The skill's prose contract, instructions and template are unchanged. All 6 library PRD samples shipped with v2.36.0 pass the schema, including the two added in that release. Earlier saved PRDs have not been checked, and a PRD that omits a required section would fail the linter.
 
 ### Changes
 - Added `references/output.schema.json` (JSON Schema 2020-12, `schema_version` 1.0.0).
