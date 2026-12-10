@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Note on historical paths:** entries before v2.19.0 occasionally reference internal planning documents (for example `docs/internal/release-plans/...`). Those references are preserved as written for historical accuracy. From v2.19.0 onward, CHANGELOG entries reference public paths only.
 
+## [2.36.0](https://github.com/product-on-purpose/pm-skills/compare/v2.35.1...v2.36.0) (2026-12-10)
+
+
+### Added
+
+* **discover-competitive-analysis:** optional Firecrawl path for JavaScript-rendered pricing pages ([#338](https://github.com/product-on-purpose/pm-skills/issues/338)) ([a3b7337](https://github.com/product-on-purpose/pm-skills/commit/a3b733768a4f029f4463bddd3b9aff1595ef6374))
+* **scripts:** validate the project-memory state file, issue 268 item 1 ([#363](https://github.com/product-on-purpose/pm-skills/issues/363)) ([8a5f3a1](https://github.com/product-on-purpose/pm-skills/commit/8a5f3a188c7112a3e68a00ce5d035fd370247822))
+* **skills:** machine-readable output schemas for three skills, with pm-lint (M-40, issue 258) ([#365](https://github.com/product-on-purpose/pm-skills/issues/365)) ([2a5d759](https://github.com/product-on-purpose/pm-skills/commit/2a5d7590c96de21d260bff732d42923f559c87ad))
+
+
+### Fixed
+
+* **release:** rewrite docs-site links in the release ZIP and verify the archive before upload ([#364](https://github.com/product-on-purpose/pm-skills/issues/364)) ([0d5446d](https://github.com/product-on-purpose/pm-skills/commit/0d5446d185ec917ba2f637a37c756f7bb8cf95ec))
+* **site:** readable Skills by Phase, a rendering template diagram, and working homepage links ([#360](https://github.com/product-on-purpose/pm-skills/issues/360)) ([1cdea04](https://github.com/product-on-purpose/pm-skills/commit/1cdea046a96dae0dba0b6e8819e95b06a2bd26ca))
+
 ## [Unreleased]
 
 ### Changed
