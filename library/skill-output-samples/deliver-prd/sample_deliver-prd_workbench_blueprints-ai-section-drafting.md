@@ -8,7 +8,7 @@ skill_version: "3.0.0"
 created: 2026-10-16
 status: sample
 thread: workbench
- context: Workbench enterprise collaboration platform - Blueprints Assist v1.2 PRD, the first thread sample whose feature output comes from a model, written for the AI Governance Council's build review
+context: Workbench enterprise collaboration platform - Blueprints Assist v1.2 PRD, the first thread sample whose feature output comes from a model, written for the AI Governance Council's build review
 ---
 <!-- PM-Skills | https://github.com/product-on-purpose/pm-skills | Apache 2.0 -->
 
