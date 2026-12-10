@@ -2,7 +2,7 @@
 
 | Version | Date | Release | Effort | Type | Summary |
 |---------|------|---------|--------|------|---------|
-| 3.2.0 | 2026-12-08 | unreleased | M-40 | minor | Adds `references/output.schema.json` (schema_version 1.0.0), a JSON Schema for the PRD structure, and declares it with the optional `metadata.output_schema` field. `scripts/pm-lint.mjs` can now check a saved PRD for its required sections. Adoption is opt-in and the prose contract is unchanged. Every library sample shipped with this release passes the schema; earlier saved PRDs are not checked. |
+| 3.2.0 | 2026-12-08 | v2.36.0 | M-40 | minor | Adds `references/output.schema.json` (schema_version 1.0.0), a JSON Schema for the PRD structure, and declares it with the optional `metadata.output_schema` field. `scripts/pm-lint.mjs` can now check a saved PRD for its required sections. Adoption is opt-in and the prose contract is unchanged. Every library sample shipped with this release passes the schema; earlier saved PRDs are not checked. |
 | 3.1.0 | 2026-10-16 | v2.34.0 | - | minor | `AI Behavior and Evaluation` recommends what the 2026-10-16 control-arm test found missing: runs per case at production settings, a row for content the model reads (data, never instructions), and a row for output reaching a lower-access audience. The column becomes "Pass rule", resolving its conflict with the no-rate guidance, and the trigger excludes properties a deterministic check can decide. Every addition is recommended or conditional; none is a new contract item. |
 | 3.0.0 | 2026-08-21 | v2.33.0 | C-1 | **major** | Two conditional sections: `AI Behavior and Evaluation` (behavior requirements linked to the evidence that they hold) and `Agent Execution Contract` (authoritative sources, do-not-touch, an FR-n verification map, stop-and-escalate). **Also replaces the evaluation-set sizing method**: saturation stopping ("smallest N where adding cases stops changing the verdict") is stopping on the observed outcome, so sizing is now risk-based with named slices, a coverage floor per slice, and held-out cases, and the section explicitly declines to license a failure-rate claim. **Retyped from 2.3.0 minor before release** (G1 adversarial finding 1): when the condition applies, a section plus two checklist items are required for completeness, which is the tie-breaker rule's major case. 2.3.0 never shipped. |
 | 2.2.0 | 2026-08-08 | v2.32.0 | F-54 | minor | Project Memory Contract: reads prior interpretation artifacts, writes the PRD as a decision artifact. |
@@ -24,7 +24,7 @@ What this supports: with a smaller model and thin inputs, the template helps pro
 
 ## 3.2.0 (2026-12-08)
 
-Unreleased. Effort: M-40 (artifact schemas, [#258](https://github.com/product-on-purpose/pm-skills/issues/258)).
+Released in [v2.36.0](../../site/src/content/docs/releases/Release_v2.36.0.md). Effort: M-40 (artifact schemas, [#258](https://github.com/product-on-purpose/pm-skills/issues/258)).
 
 Adds a machine-readable output contract beside the template. The schema lists the nine required top-level sections of `references/TEMPLATE.md`. `Appendix` and the two conditional sections are optional, because the skill includes them only when they apply. It is lenient: subsections are free-form. Adoption is opt-in. The skill's prose contract, instructions and template are unchanged. The 4 library PRD samples pass the schema. Earlier saved PRDs have not been checked, and a PRD that omits a required section would fail the linter.
 

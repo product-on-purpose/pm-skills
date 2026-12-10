@@ -1,6 +1,6 @@
 # v2.36.0 Release Plan
 
-**Status:** **SCOPED 2026-12-08, in build.** The maintainer ruled the shape and added seven items the same day. Nothing is tagged.
+**Status:** **RELEASE PREP 2026-12-09.** Every workstream is merged or moved, and the release-prep change is on `release/v2.36.0`. The tag, its CI and delivery through the `agent-plugins` re-pin are recorded in the G4 hygiene change.
 **Owner:** Maintainers.
 **Type:** MINOR. PR #338 is a `feat`, and three skills take MINOR bumps for their output schemas.
 **Previous:** v2.35.1 SHIPPED 2026-11-13 (tag `v2.35.1` at `38511f61`; plan at [`../v2.35.1/plan_v2.35.1.md`](../v2.35.1/plan_v2.35.1.md)).
@@ -36,9 +36,9 @@ Facts checked at ruling time: no skill, command, agent or library file changed b
 | # | Item | Owner | State |
 |---|---|---|---|
 | W1 | [#357](https://github.com/product-on-purpose/pm-skills/pull/357) dompurify 3.5.1, clearing Dependabot alerts 98 and 99, plus [#358](https://github.com/product-on-purpose/pm-skills/pull/358) site dependencies | claude | **Merged** (`83d44124`, `8c272191`) |
-| W2 | [#338](https://github.com/product-on-purpose/pm-skills/pull/338) optional JavaScript-rendering scraper path in `discover-competitive-analysis` 2.3.0 | claude edits, maintainer merges | The author pushed the neutral step 2 wording; HISTORY, date and CHANGELOG placement pushed on top (`7abfcf99`). Fork CI waits on maintainer approval, then the maintainer merges |
-| W3 | [#308](https://github.com/product-on-purpose/pm-skills/pull/308) `deliver-prd` AI Behavior and Evaluation sample (the first of the two `deliver-prd` slots in [#282](https://github.com/product-on-purpose/pm-skills/issues/282)) | claude cleans up, maintainer merges | Cleaned up and refreshed onto main (`9c45da0d`). All sample checks pass, and `pm-lint --sample` conforms with the AI Behavior section mapped. Fork CI waits on maintainer approval, then the maintainer merges |
-| W10 | [#367](https://github.com/product-on-purpose/pm-skills/pull/367) `deliver-prd` Agent Execution Contract sample (the second #282 slot, confirmed to the contributor on 2026-12-09) | claude reviews, maintainer merges | Reviewed and refreshed onto main (`54be0d68`); no content edits needed. Merges after #308, with the sample counts taken to 205. #282 closes by hand after both land |
+| W2 | [#338](https://github.com/product-on-purpose/pm-skills/pull/338) optional JavaScript-rendering scraper path in `discover-competitive-analysis` 2.3.0 | claude edits, maintainer merges | **Merged** in [#338](https://github.com/product-on-purpose/pm-skills/pull/338) (`a3b73376`) on 2026-12-09, after the maintainer approved the held fork CI runs |
+| W3 | [#308](https://github.com/product-on-purpose/pm-skills/pull/308) `deliver-prd` AI Behavior and Evaluation sample (the first of the two `deliver-prd` slots in [#282](https://github.com/product-on-purpose/pm-skills/issues/282)) | claude cleans up, maintainer merges | **Merged** in [#308](https://github.com/product-on-purpose/pm-skills/pull/308) (`01023b61`) on 2026-12-09. A stray leading space before `context:` broke the sample's YAML frontmatter in CI; it was fixed on the contributor branch (`7e6f89fd`) before merge |
+| W10 | [#367](https://github.com/product-on-purpose/pm-skills/pull/367) `deliver-prd` Agent Execution Contract sample (the second #282 slot, confirmed to the contributor on 2026-12-09) | claude reviews, maintainer merges | **Merged** in [#367](https://github.com/product-on-purpose/pm-skills/pull/367) (`ba7123ae`) on 2026-12-09, after #308, with the sample counts taken to 205. [#282](https://github.com/product-on-purpose/pm-skills/issues/282) closed by hand with a comment crediting both contributors |
 | W4 | F1: the release ZIP rewrites relative links into `site/src/content/docs/` to published-site URLs | claude | **Merged** in [#364](https://github.com/product-on-purpose/pm-skills/pull/364) (`0d5446d1`) after three Codex rounds and ruling R5. The Windows PowerShell 5.1 build was checked by hand |
 | W5 | [#356](https://github.com/product-on-purpose/pm-skills/issues/356) homepage "Skills by Phase" diagram and the empty template diagram | claude | **Merged** in [#360](https://github.com/product-on-purpose/pm-skills/pull/360) (`1cdea046`), with a fix for content-root links that sent every homepage link to GitHub. `utility-mermaid-diagrams` 1.1.1 |
 | W6 | [#268](https://github.com/product-on-purpose/pm-skills/issues/268) item 1: state-file shape validator | claude | **Merged** in [#363](https://github.com/product-on-purpose/pm-skills/pull/363) (`8a5f3a18`) after ruling R3. #268 stays open for the work in v2.37.0 section G |
@@ -87,3 +87,13 @@ This ledger is for the G2 CHANGELOG pass. Update it as pull requests merge.
 | #354 | The docs site moves to mermaid 12, clearing Dependabot alert 84 | No; consider a one-line note |
 | #355 | Two site diagrams that failed to render are fixed | No; consider a one-line note |
 | #357 | dompurify 3.5.1, clearing Dependabot alerts 98 and 99 | No; consider a one-line note |
+
+The 2.36.0 CHANGELOG section was written from this ledger, the workstream table and the commits since `v2.35.1` at G2. It adds a one-line note for #354, #355 and #357 together, and leaves the hidden-type bumps out by design.
+
+## Gate evidence
+
+| Gate | Evidence |
+|---|---|
+| G0 | `pre-tag-validate.ps1` ALL CHECKS PASSED on `main` at `ba7123ae` before release prep; `check-emdash-scars` clean; `gen-skill-manifest --check` current. Re-run on the release-prep head at G2.5 |
+| G1 | Codex adversarial review of the whole release against `v2.35.1`, recorded in the release-prep pull request |
+| G2 | Versions 2.36.0 in `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `library.json`, `package.json` and `package-lock.json`; manifest description tails; CHANGELOG 2.36.0 section, with the stale 2.35.0 ZIP-links line marked resolved; `Release_v2.36.0.md`; marketplace pin, README rows, site changelog mirror, releases index and compatibility stamp regenerated by `gen-derived-surfaces`; five HISTORY rows flipped from unreleased to v2.36.0 (`deliver-prd`, `discover-competitive-analysis`, `foundation-okr-writer`, `measure-experiment-design`, `utility-mermaid-diagrams`) |
