@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `discover-competitive-analysis` 2.3.0: step 2 (Gather Intelligence) adds an optional path for pricing and feature pages that load their plans with JavaScript. It uses a scraper that renders JavaScript, such as Firecrawl /scrape, and falls back to the built-in web tools or a pasted page. Contributed by @JuampiHernandez ([#338](https://github.com/product-on-purpose/pm-skills/pull/338)).
+
 ## [2.35.1] - 2026-11-13
 
 **A documentation patch: the public claims now match what the tests found.** Since October, fair tests found that a capable model with no skill matched the skills on output quality, and that a skill's template carries most of its measured value. The README and the docs-site homepage claimed more than that, so they now say what the tests support, and the evals reference page summarizes every no-skill comparison to date, including the losses ([#343](https://github.com/product-on-purpose/pm-skills/pull/343)). No skill, template or count changed. Catalog unchanged: 68 skills, 6 sub-agents.
