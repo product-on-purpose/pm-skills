@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `discover-competitive-analysis` 2.3.1: step 2 (Gather Intelligence) names TinyFish Fetch as a second example of a scraper that renders JavaScript, next to Firecrawl /scrape. Prose only.
+
 ## [2.36.0] - 2026-12-09
 
 **Community contributions, release ZIP links that work, and output contracts a machine can check.** The three releases before this one were inward-facing, so this one was scoped to face outward. Three outside contributors land work: an optional path in `discover-competitive-analysis` for pricing pages that render with JavaScript, and the two `deliver-prd` samples that show its conditional AI sections in use. Anyone who installs from the release ZIP now gets links that open the published docs site, where earlier ZIPs carried links into a folder the archive does not contain. Three skills (`deliver-prd` 3.2.0, `foundation-okr-writer` 1.2.0 and `measure-experiment-design` 2.2.0) ship a JSON Schema for their output, and a new `scripts/pm-lint.mjs` checks a saved artifact against it. Adopting the schemas is opt-in, and no skill's prose contract changed. Five skills bumped: four minor and one patch. Samples: 205 across 63 skills. Catalog unchanged: 68 skills (30 phase + 11 foundation + 12 utility + 15 tool), 6 sub-agents. Additive MINOR.
