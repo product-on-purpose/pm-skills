@@ -2,21 +2,23 @@
 
 | Version | Date | Release | Effort | Type | Summary |
 |---------|------|---------|--------|------|---------|
-| 2.3.1 | 2026-12-13 | unreleased | external | patch | Gather Intelligence (step 2): the optional JavaScript-rendering path names TinyFish Fetch as a second example next to Firecrawl /scrape, with its setup link. Prose only; no behavior change. |
+| 2.4.0 | 2026-12-22 | unreleased | #372 | minor | Gather Intelligence (step 2): a pricing or feature page that comes back without plan names or prices counts as unread. Read it again with any connected tool that renders JavaScript (a browser tool or a scraper), then ask the user to paste it, then enter Unknown instead of a figure from memory. |
 | 2.3.0 | 2026-12-09 | v2.36.0 | #338 | minor | Gather Intelligence (step 2) gains an optional path for pricing and feature pages that load their plans with JavaScript: use a scraper that renders JavaScript, such as Firecrawl /scrape, when one is available, otherwise the built-in web tools or a page the user pastes. |
 | 2.2.1 | 2026-07-31 | v2.32.0 | issue-248 | patch | Fixed three fused sentence boundaries in the Instructions (competitors.direct, competitors.respect, reliability.be), external report issue #248. Prose only; no behavior change. |
 | 2.2.0 | 2026-07-04 | v2.30.0 | M-35 | minor | Rewrote the frontmatter description: added output specifics (competitor count, 2x2 map) and the sibling deflection to `discover-market-sizing` already present in the body. One of the four additional Batch 5 skills selected for this release alongside the spec's four named examples (see the trust-repair spec's WS-T8e "~4 more early-cohort descriptions"). |
 | 2.1.0 | 2026-06-10 | v2.26.0 | F-12-batch-3 | minor | Quality convergence: When NOT to Use + output-contract enumeration (F-12 Batch 3) |
 | 2.0.0 | 2026-01-26 | - | - | baseline | Prior published version |
 
-## 2.3.1 (2026-12-13)
+## 2.4.0 (2026-12-22)
 
-Effort: external contribution.
+Effort: #372 (external contribution).
 
-**Why this is a PATCH.** One more example in an existing sentence. The step, its fallback order, and every output section, template field, and checklist item stay the same.
+**Why this is a MINOR.** 2.3.0 covered the case where a JavaScript-rendering scraper is available. This handles two more: the agent has a browser tool instead of a scraper, and the page can't be read at all. The output sections, template, and checklist stay the same.
 
 ### Changes
-- Step 2 (Gather Intelligence): the JavaScript-rendering scraper sentence lists TinyFish Fetch ([setup](https://docs.tinyfish.ai/mcp-integration)) next to Firecrawl /scrape.
+- Step 2 (Gather Intelligence): a page without plan names or prices is treated as unread, so the analysis does not report hidden pricing that is in fact public.
+- The retry works with any connected tool that renders JavaScript. Playwright MCP, Firecrawl /scrape, and TinyFish Fetch are examples.
+- If the page still can't be read, the feature matrix and pricing table get Unknown, the rating step 3 already defines.
 
 ## 2.3.0 (2026-12-09)
 

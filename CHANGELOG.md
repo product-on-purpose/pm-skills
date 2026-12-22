@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `discover-competitive-analysis` 2.3.1: step 2 (Gather Intelligence) names TinyFish Fetch as a second example of a scraper that renders JavaScript, next to Firecrawl /scrape. Prose only.
+- `discover-competitive-analysis` 2.4.0: step 2 (Gather Intelligence) says what to do when a pricing or feature page comes back without its content. Read it again with any connected tool that renders JavaScript (a browser tool or a scraper), then ask the user to paste it, then enter Unknown rather than a price from memory.
 
 ## [2.36.0] - 2026-12-09
 

@@ -4,8 +4,8 @@ description: Creates a structured competitive analysis comparing features, prici
 license: Apache-2.0
 metadata:
   phase: discover
-  version: "2.3.1"
-  updated: 2026-12-13
+  version: "2.4.0"
+  updated: 2026-12-22
   category: research
   frameworks: [triple-diamond, lean-startup, design-thinking]
   author: product-on-purpose
@@ -40,7 +40,7 @@ When asked to create a competitive analysis, follow these steps:
 
 2. **Gather Intelligence**
    Research each competitor through public sources: websites, pricing pages, G2/Capterra reviews, press releases, job postings, and customer testimonials. Note what you can verify vs. what you're inferring.
-   Many pricing and feature pages load their plans with JavaScript, so a plain page fetch can return almost no text. If a scraper that renders JavaScript is available, such as Firecrawl /scrape ([setup](https://docs.firecrawl.dev/mcp-server)) or TinyFish Fetch ([setup](https://docs.tinyfish.ai/mcp-integration)), use it to read those pages; otherwise use your built-in web tools, or ask the user to paste the page.
+   Many pricing and feature pages load their plans with JavaScript, so a plain page fetch can return almost no text. Treat a page that comes back without plan names or prices as unread, not as proof that the competitor hides its pricing. Read it again with any connected tool that renders JavaScript: a browser tool such as Playwright MCP, or a scraper such as Firecrawl /scrape ([setup](https://docs.firecrawl.dev/mcp-server)) or TinyFish Fetch. If the rendered page lists no prices either, record that the competitor does not publish them. If no such tool is connected, ask the user to paste the page. If you still can't read it, enter Unknown in the feature matrix and pricing table instead of filling the gap from memory.
 
 3. **Build the Feature Matrix**
    Create a comparison grid of key capabilities. Focus on features that matter to your target customers, not exhaustive checklists. Use consistent ratings (e.g., Full, Partial, None, Unknown).
