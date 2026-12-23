@@ -1,6 +1,6 @@
 ---
 title: Platforms
-description: "Which AI platforms support pm-skills and how: Claude Code plugin marketplace, sync helper, npx skills add, and direct file-based install. Includes per-platform compatibility notes and version pinning."
+description: "Which AI platforms support pm-skills and how: plugin marketplace for Claude Code, Claude.ai, and Codex, npx skills add, sync helper, and direct file-based install. Includes per-platform compatibility notes and version pinning."
 ---
 
 PM-Skills works across the AI agent ecosystem. This page covers every supported platform with step-by-step setup instructions. For the README's quick-start summary, see [README.md](../../README.md#getting-started).
@@ -12,7 +12,8 @@ PM-Skills works across the AI agent ecosystem. This page covers every supported 
 | Platform | Native? | Recommended path |
 |---|---|---|
 | [Claude Code](#claude-code) | Yes | Plugin marketplace |
-| [Claude.ai / Claude Desktop](#claudeai--claude-desktop) | Yes | ZIP upload |
+| [Claude.ai / Claude Desktop](#claudeai--claude-desktop) | Yes | Plugin marketplace, or plugin ZIP upload |
+| [Codex](#codex) | Yes | Plugin marketplace |
 | [Cursor](#cursor) | Yes | Git clone (AGENTS.md auto-discovery) |
 | [Windsurf](#windsurf) | Yes | Git clone (AGENTS.md auto-discovery) |
 | [Gemini CLI](#gemini-cli) | Yes | Git clone (AGENTS.md auto-discovery) |
@@ -20,7 +21,7 @@ PM-Skills works across the AI agent ecosystem. This page covers every supported 
 | [VS Code (Cline / Continue)](#vs-code-cline--continue) | Yes | Git clone + extension |
 | [OpenCode](#opencode) | Yes | Git clone + skill source config |
 | [Any MCP client](#any-mcp-client) | Universal | pm-skills-mcp (maintenance mode) |
-| [ChatGPT / other LLMs](#chatgpt--other-llms) | Manual | Copy skill content into prompt |
+| [ChatGPT / other LLMs](#chatgpt--other-llms) | Depends on account | Plugin ZIP where ChatGPT offers it, otherwise copy skill content into prompt |
 
 ---
 
@@ -82,16 +83,63 @@ You should see a complete PRD with problem statement, success metrics, user stor
 
 ## Claude.ai / Claude Desktop
 
-Both use ZIP upload to Project Files.
+Claude.ai and Claude Desktop install plugins directly, so pm-skills loads as real skills. Menu names change between versions; if a label below does not match your screen, follow Anthropic's [plugin guide](https://claude.com/docs/plugins/overview).
 
-1. Download the latest release ZIP from [Releases](https://github.com/product-on-purpose/pm-skills/releases/latest):
-    - File: `pm-skills-v2.22.0.zip` (or the latest version shown there)
-2. Upload to your Claude environment:
-    - **Claude.ai**: Project Settings > Add Files > Upload ZIP
-    - **Claude Desktop**: Settings > Capabilities > Upload ZIP
-3. Use skills by name in your conversation: "Use the prd skill to create requirements for [your topic]"
+**Before you start:** skills need code execution. Check that **Code execution and file creation** is on under **Settings > Capabilities**. On a Team or Enterprise plan, an owner may also need to allow members to add plugins.
 
-The ZIP contains all 68 skills, slash commands, workflows, sub-agent definitions, activation hooks, library samples, and a `QUICKSTART.md` with detailed instructions.
+### Option A: add the marketplace (recommended)
+
+1. Open [claude.ai/customize/plugins](https://claude.ai/customize/plugins). In Claude Desktop, open **Plugins** from the sidebar, or **Customize > Plugins**.
+2. Select **Add > Add marketplace**, and choose to add from a repository if asked.
+3. Enter `product-on-purpose/agent-plugins`.
+4. Find **pm-skills** in the list and add it.
+
+### Option B: upload the plugin ZIP
+
+1. Download `pm-skills-vX.Y.Z.zip` from the [latest release](https://github.com/product-on-purpose/pm-skills/releases/latest). Do not unzip it.
+2. On the same plugins page, select **Add > Upload plugin** and choose the ZIP.
+
+An uploaded copy does not update itself. Upload the new ZIP when you want a newer release.
+
+### After install
+
+Ask by name: "Use the deliver-prd skill to create requirements for [your topic]."
+
+Skills load in chat, and slash commands load there as skills. Anthropic documents that sub-agents and hooks do not run in regular chat, so use Claude Code or Cowork if you need those.
+
+### If your account cannot add plugins
+
+Upload a skill's `SKILL.md`, `references/TEMPLATE.md`, and `references/EXAMPLE.md` to a Project's files, then ask Claude to follow them. Claude reads them as reference documents, so it will not pick skills automatically. Uploading the whole release ZIP to Project files is not a documented way to install skills.
+
+---
+
+## Codex
+
+Codex installs pm-skills from the same marketplace as Claude Code. Run these in your terminal:
+
+```bash
+codex plugin marketplace add product-on-purpose/agent-plugins
+codex plugin add pm-skills@product-on-purpose
+```
+
+Start a new Codex session, then type `$` and pick a skill such as `pm-skills:deliver-prd`, or describe the task and name the skill. Confirm the install with `codex plugin list`.
+
+To move to a newer release, refresh the marketplace and add the plugin again:
+
+```bash
+codex plugin marketplace upgrade product-on-purpose
+codex plugin add pm-skills@product-on-purpose
+```
+
+### Codex IDE extension
+
+OpenAI documents that the IDE extension does not support plugins. Install the skills into your project instead:
+
+```bash
+npx skills add product-on-purpose/pm-skills --agent codex
+```
+
+This writes to `.agents/skills/`, which Codex reads. See OpenAI's [plugin guide](https://learn.chatgpt.com/docs/plugins) for more.
 
 ---
 
@@ -242,25 +290,29 @@ See the [pm-skills-mcp README](https://github.com/product-on-purpose/pm-skills-m
 
 ## ChatGPT / other LLMs
 
-ChatGPT, OpenAI Codex, and other LLMs without native skill support can still use PM-Skills via copy-paste.
+### ChatGPT: import the plugin ZIP
 
-1. Clone or download PM-Skills:
+ChatGPT on the web can import a plugin ZIP, but OpenAI shows the option only to some accounts. Managed workspaces also need upload permission.
 
-    ```bash
-    git clone https://github.com/product-on-purpose/pm-skills.git
-    ```
+1. Download `pm-skills-vX.Y.Z.zip` from the [latest release](https://github.com/product-on-purpose/pm-skills/releases/latest). Do not unzip it.
+2. In ChatGPT on the web, open **Plugins** and select **Add ZIP file**.
+3. Choose the ZIP. Start a chat, type `@`, and pick the plugin.
 
-    Or download the latest [release ZIP](https://github.com/product-on-purpose/pm-skills/releases/latest).
+If you do not see **Add ZIP file**, your account does not have it yet, so use the copy-paste method below. An imported copy does not update itself. OpenAI's [plugin article](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt-and-codex) has the current rules.
 
-2. Open the skill you need. For example, for a PRD: `skills/deliver-prd/SKILL.md`.
+Installing pm-skills in Codex does not add it to ChatGPT on the web; set up each one separately.
 
-3. Copy the full content into your ChatGPT (or other LLM) conversation.
+### Any LLM: copy and paste
 
-4. Ask: "Follow these instructions to create a PRD for [your topic]."
+This works in every ChatGPT plan and in any other LLM.
+
+1. Open the skill you need on GitHub. For a PRD, that is [`skills/deliver-prd/SKILL.md`](https://github.com/product-on-purpose/pm-skills/blob/main/skills/deliver-prd/SKILL.md).
+2. Copy the full content into your conversation.
+3. Ask: "Follow these instructions to create a PRD for [your topic]."
 
 The skill content is self-instructing: it tells the LLM what to do, what shape to produce, and what quality bar to meet. The model does not need to be skill-aware.
 
-For higher-quality output, also paste the matching `references/EXAMPLE.md` so the LLM has a worked example to mirror.
+For higher-quality output, also paste the matching `references/TEMPLATE.md` and `references/EXAMPLE.md` so the LLM has a structure and a worked example to mirror.
 
 ---
 
@@ -281,6 +333,14 @@ git -C /path/to/pm-skills pull
 /plugin marketplace remove pm-skills-marketplace
 /plugin marketplace add product-on-purpose/agent-plugins
 /plugin install pm-skills@product-on-purpose
+```
+
+### Codex on Windows: "Filename too long"
+
+Git for Windows can stop at long paths, and some files in this repository have long names. If `codex plugin add` fails with this message, turn on long paths and run it again:
+
+```bash
+git config --global core.longpaths true
 ```
 
 ### Skill output quality is low

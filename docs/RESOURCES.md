@@ -9,7 +9,7 @@ Every entry links the published page on the docs site and the file in this repo 
 | Resource | Description | Live page | Repo source |
 |---|---|---|---|
 | Getting Started | First-steps guide for new pm-skills users: install paths, your first skill invocation, and where to go next for deeper guides, reference material, and the full skill catalog. | [page](https://product-on-purpose.github.io/pm-skills/getting-started/) | [index.md](../site/src/content/docs/getting-started/index.md) |
-| Platforms | Which AI platforms support pm-skills and how: Claude Code plugin marketplace, sync helper, npx skills add, and direct file-based install. Includes per-platform compatibility notes and version pinning. | [page](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/) | [platforms.md](../site/src/content/docs/getting-started/platforms.md) |
+| Platforms | Which AI platforms support pm-skills and how: plugin marketplace for Claude Code, Claude.ai, and Codex, npx skills add, sync helper, and direct file-based install. Includes per-platform compatibility notes and version pinning. | [page](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/) | [platforms.md](../site/src/content/docs/getting-started/platforms.md) |
 | Quickstart | Five-minute pm-skills install + first skill invocation. Pick an install path, run /pm-skills:deliver-prd or /pm-skills:define-hypothesis, and see the output. The fastest possible smoke test that pm-skills works in your AI agent. | [page](https://product-on-purpose.github.io/pm-skills/getting-started/quickstart/) | [quickstart.md](../site/src/content/docs/getting-started/quickstart.md) |
 
 ## Concepts

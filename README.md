@@ -127,6 +127,15 @@ After installing, you'll have all 68 skills available (invoke any by name, like 
 
 > Already installed via the old `pm-skills-marketplace`? It keeps working - no action needed. To move to the new home, see the [v2.21.0 release notes](https://github.com/product-on-purpose/pm-skills/releases/tag/v2.21.0).
 
+**Codex:**
+
+```bash
+codex plugin marketplace add product-on-purpose/agent-plugins
+codex plugin add pm-skills@product-on-purpose
+```
+
+**Claude.ai and Claude Desktop:** open [claude.ai/customize/plugins](https://claude.ai/customize/plugins), select **Add marketplace**, and enter `product-on-purpose/agent-plugins`. See the [step-by-step guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#claudeai--claude-desktop).
+
 **Cross-agent (Cursor, Copilot, Cline, and others via the open [skills CLI](https://github.com/vercel-labs/skills)):**
 
 ```bash
@@ -312,11 +321,12 @@ flowchart LR
 | **GitHub Copilot**             | ✅ Yes         | AGENTS.md auto-discovery from clone      |
 | **Cursor**                     | ✅ Yes         | AGENTS.md auto-discovery from clone      |
 | **Windsurf**                   | ✅ Yes         | AGENTS.md auto-discovery from clone      |
-| **Codex (OpenAI)**             | ✅ Yes         | AGENTS.md auto-discovery from clone      |
+| **Codex (OpenAI)**             | ✅ Yes         | Plugin marketplace                       |
 | **OpenCode**                   | ✅ Yes         | Direct skill loading from clone          |
 | **VS Code (Cline, Continue)**  | ✅ Yes         | AGENTS.md auto-discovery from clone      |
-| **Claude.ai / Claude Desktop** | ✔️ Manual     | ZIP upload to Project Files              |
-| **ChatGPT / other LLMs**       | ✔️ Manual     | Paste SKILL.md content into conversation |
+| **Claude.ai / Claude Desktop** | ✅ Yes         | Plugin marketplace, or plugin ZIP upload |
+| **ChatGPT**                    | ✔️ Varies     | Plugin ZIP where your account offers it, otherwise paste SKILL.md |
+| **Other LLMs**                 | ✔️ Manual     | Paste SKILL.md content into conversation |
 
 ### Featured Install Paths
 
@@ -362,17 +372,18 @@ Optional: after cloning, run `./scripts/sync-claude.sh` (macOS/Linux) or `./scri
 
 ### Additional Install Methods
 
-For Claude.ai, MCP clients, OpenCode, Windsurf, and ChatGPT, see the full [Platform Setup Guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/) for step-by-step instructions.
+For Claude.ai, Codex, MCP clients, OpenCode, Windsurf, and ChatGPT, see the full [Platform Setup Guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/) for step-by-step instructions.
 
 | Platform                    | How                                 | Guide                                                                                          |
 | --------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Claude.ai / Claude Desktop  | ZIP upload to Project Files         | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#claudeai--claude-desktop) |
+| Claude.ai / Claude Desktop  | Plugin marketplace or plugin ZIP    | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#claudeai--claude-desktop) |
+| Codex                       | Plugin marketplace                  | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#codex)           |
 | MCP Server (any MCP client) | `npx pm-skills-mcp`                 | [pm-skills-mcp repo](https://github.com/product-on-purpose/pm-skills-mcp)                      |
 | GitHub Copilot              | AGENTS.md auto-discovery from clone | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#github-copilot)           |
 | OpenCode                    | Direct skill loading from clone     | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#opencode)                 |
 | Cursor / Windsurf           | AGENTS.md auto-discovery            | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#cursor)         |
 | VS Code (Cline / Continue)  | AGENTS.md auto-discovery            | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#vs-code-cline--continue)  |
-| ChatGPT / other LLMs        | Copy SKILL.md into conversation     | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#chatgpt--other-llms)      |
+| ChatGPT / other LLMs        | Plugin ZIP, or copy SKILL.md        | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#chatgpt--other-llms)      |
 
 **More resources:**
 
@@ -1097,7 +1108,7 @@ No. You can use individual skills as needed. Each skill is self-contained and wo
 <details>
 <summary><strong>Can I use PM-Skills with ChatGPT?</strong></summary>
 
-Yes, with some limitations. Copy the contents of any `SKILL.md` file into your ChatGPT conversation as context and ask it to follow the skill instructions. ChatGPT doesn't support the Agent Skills Specification natively, so you won't get automatic skill discovery or slash commands. For the best experience, use Claude Code, GitHub Copilot, Cursor, or Windsurf.
+Yes. ChatGPT now supports plugins that contain skills. If your account shows **Plugins > Add ZIP file** on the web, import the release ZIP there. OpenAI limits that option by account and workspace. If you do not see it, copy the contents of any `SKILL.md` file into your conversation and ask ChatGPT to follow it. If you use Codex, install pm-skills from the plugin marketplace instead. The [platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#chatgpt--other-llms) has the steps for each.
 
 </details>
 
