@@ -21,7 +21,7 @@ PM-Skills works across the AI agent ecosystem. This page covers every supported 
 | [VS Code (Cline / Continue)](#vs-code-cline--continue) | Yes | Git clone + extension |
 | [OpenCode](#opencode) | Yes | Git clone + skill source config |
 | [Any MCP client](#any-mcp-client) | Universal | pm-skills-mcp (maintenance mode) |
-| [ChatGPT / other LLMs](#chatgpt--other-llms) | Depends on account | Plugin ZIP where ChatGPT offers it, otherwise copy skill content into prompt |
+| [ChatGPT / other LLMs](#chatgpt--other-llms) | Manual | Copy skill content into prompt |
 
 ---
 
@@ -290,21 +290,9 @@ See the [pm-skills-mcp README](https://github.com/product-on-purpose/pm-skills-m
 
 ## ChatGPT / other LLMs
 
-### ChatGPT: import the plugin ZIP
-
-ChatGPT on the web can import a plugin ZIP, but OpenAI shows the option only to some accounts. Managed workspaces also need upload permission.
-
-1. Download `pm-skills-vX.Y.Z.zip` from the [latest release](https://github.com/product-on-purpose/pm-skills/releases/latest). Do not unzip it.
-2. In ChatGPT on the web, open **Plugins** and select **Add ZIP file**.
-3. Choose the ZIP. Start a chat, type `@`, and pick the plugin.
-
-If you do not see **Add ZIP file**, your account does not have it yet, so use the copy-paste method below. An imported copy does not update itself. OpenAI's [plugin article](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt-and-codex) has the current rules.
-
-Installing pm-skills in Codex does not add it to ChatGPT on the web; set up each one separately.
-
 ### Any LLM: copy and paste
 
-This works in every ChatGPT plan and in any other LLM.
+This is the dependable way to use pm-skills in ChatGPT, and it works in any other LLM.
 
 1. Open the skill you need on GitHub. For a PRD, that is [`skills/deliver-prd/SKILL.md`](https://github.com/product-on-purpose/pm-skills/blob/main/skills/deliver-prd/SKILL.md).
 2. Copy the full content into your conversation.
@@ -313,6 +301,18 @@ This works in every ChatGPT plan and in any other LLM.
 The skill content is self-instructing: it tells the LLM what to do, what shape to produce, and what quality bar to meet. The model does not need to be skill-aware.
 
 For higher-quality output, also paste the matching `references/TEMPLATE.md` and `references/EXAMPLE.md` so the LLM has a structure and a worked example to mirror.
+
+### ChatGPT: plugin ZIP (untested)
+
+ChatGPT on the web can import a plugin ZIP, but OpenAI shows the option only to some accounts. We have not confirmed that ChatGPT accepts the pm-skills ZIP, so expect that it may be refused.
+
+1. Download `pm-skills-vX.Y.Z.zip` from the [latest release](https://github.com/product-on-purpose/pm-skills/releases/latest). Do not unzip it.
+2. In ChatGPT on the web, open **Plugins** and select **Add ZIP file**.
+3. Choose the ZIP. If ChatGPT accepts it, start a chat, type `@`, and pick the plugin.
+
+If the option is missing or the import fails, use copy and paste. OpenAI's [plugin article](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt-and-codex) has the current rules.
+
+Installing pm-skills in Codex does not add it to ChatGPT on the web; set up each one separately.
 
 ---
 

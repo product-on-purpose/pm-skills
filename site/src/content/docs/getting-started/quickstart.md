@@ -50,7 +50,7 @@ codex plugin add pm-skills@product-on-purpose
 
 ### ChatGPT
 
-If your account shows **Plugins > Add ZIP file** on the web, import the release ZIP there. If it does not, paste a `SKILL.md` into the chat and ask ChatGPT to follow it. See [Setup by Platform](platforms.md) for both.
+Paste a `SKILL.md` into the chat and ask ChatGPT to follow it. Some accounts can also import a plugin ZIP, which we have not tested; see [Setup by Platform](platforms.md).
 
 ### Clone or download (everything included)
 

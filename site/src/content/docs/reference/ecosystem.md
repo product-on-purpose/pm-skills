@@ -215,7 +215,7 @@ Use this matrix to choose between the file-based skill library and the MCP serve
 
 ### File-Based Approach
 
-Use pm-skills directly via git clone or ZIP upload.
+Use pm-skills directly via a plugin install or git clone.
 
 ```
 Your Workspace

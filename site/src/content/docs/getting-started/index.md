@@ -530,9 +530,9 @@ flowchart TD
 | Feature | Claude Code | Git Clone | Claude.ai / Desktop | Copy-Paste | openskills |
 |---------|-------------|-----------|---------------|------------|------------|
 | Setup time | None | 1 min | 2 min | None | 5 min |
-| Slash commands | Yes | No | No | No | Varies |
-| Auto-updates | Yes | Manual | Manual | N/A | Yes |
-| Works offline | Yes | Yes | Yes | Yes | Yes |
+| Slash commands | Yes | No | Load as skills | No | Varies |
+| Auto-updates | Yes | Manual | Optional with the marketplace | N/A | Yes |
+| Works offline | Yes | Yes | No | Yes | Yes |
 | Any AI platform | No | Most | Claude only | Yes | Most |
 | Skill chaining | Easy | Easy | Medium | Hard | Easy |
 
@@ -682,7 +682,7 @@ See `_workflows/` directory for detailed workflow documentation.
 **Cause:** Platform doesn't support them or commands aren't discovered.
 
 **Solutions:**
-- Verify you're using Claude Code (not Claude.ai)
+- Verify you're using Claude Code. In Claude.ai chat, commands load as skills, so ask for them by name
 - Check `commands/` directory exists
 - Use natural language: "Use the prd skill..." instead
 
@@ -736,7 +736,7 @@ Have ideas for new skills or improvements?
 | Copilot/Cursor | "Use the skill-name skill to..." |
 | Claude.ai | Add the plugin, then "Use the skill-name skill to..." |
 | Codex | Type `$` and pick `pm-skills:skill-name` |
-| ChatGPT/Other | [Import the plugin ZIP](platforms.md#chatgpt--other-llms) if offered, or copy-paste SKILL.md, then "Create a..." |
+| ChatGPT/Other | Copy-paste SKILL.md, then "Create a..." |
 
 ### Most-Used Skills
 

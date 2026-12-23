@@ -325,8 +325,7 @@ flowchart LR
 | **OpenCode**                   | ✅ Yes         | Direct skill loading from clone          |
 | **VS Code (Cline, Continue)**  | ✅ Yes         | AGENTS.md auto-discovery from clone      |
 | **Claude.ai / Claude Desktop** | ✅ Yes         | Plugin marketplace, or plugin ZIP upload |
-| **ChatGPT**                    | ✔️ Varies     | Plugin ZIP where your account offers it, otherwise paste SKILL.md |
-| **Other LLMs**                 | ✔️ Manual     | Paste SKILL.md content into conversation |
+| **ChatGPT / other LLMs**       | ✔️ Manual     | Paste SKILL.md content into conversation |
 
 ### Featured Install Paths
 
@@ -383,7 +382,7 @@ For Claude.ai, Codex, MCP clients, OpenCode, Windsurf, and ChatGPT, see the full
 | OpenCode                    | Direct skill loading from clone     | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#opencode)                 |
 | Cursor / Windsurf           | AGENTS.md auto-discovery            | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#cursor)         |
 | VS Code (Cline / Continue)  | AGENTS.md auto-discovery            | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#vs-code-cline--continue)  |
-| ChatGPT / other LLMs        | Plugin ZIP, or copy SKILL.md        | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#chatgpt--other-llms)      |
+| ChatGPT / other LLMs        | Copy SKILL.md into conversation     | [Platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#chatgpt--other-llms)      |
 
 **More resources:**
 
@@ -1108,7 +1107,7 @@ No. You can use individual skills as needed. Each skill is self-contained and wo
 <details>
 <summary><strong>Can I use PM-Skills with ChatGPT?</strong></summary>
 
-Yes. ChatGPT now supports plugins that contain skills. If your account shows **Plugins > Add ZIP file** on the web, import the release ZIP there. OpenAI limits that option by account and workspace. If you do not see it, copy the contents of any `SKILL.md` file into your conversation and ask ChatGPT to follow it. If you use Codex, install pm-skills from the plugin marketplace instead. The [platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#chatgpt--other-llms) has the steps for each.
+Yes. Copy the contents of any `SKILL.md` file into your conversation and ask ChatGPT to follow it. ChatGPT also supports plugins that contain skills, and some accounts can import a plugin ZIP, but we have not confirmed that it accepts the pm-skills ZIP. If you use Codex, install pm-skills from the plugin marketplace instead. The [platform guide](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/#chatgpt--other-llms) has the steps for each.
 
 </details>
 
