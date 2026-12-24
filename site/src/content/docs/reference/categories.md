@@ -388,7 +388,7 @@ meeting-agenda → meeting-brief → (meeting happens) → meeting-recap → sta
 
 | Skill | Description |
 |-------|-------------|
-| `slideshow-creator` | Generates a slideshow draft (outline plus per-slide notes) tuned to a chosen audience and time-box |
+| `slideshow-creator` | Generates a PowerPoint deck (.pptx) from a JSON deck specification, with speaker notes |
 
 **When to use communication skills:**
 - Leadership readouts and quarterly reviews

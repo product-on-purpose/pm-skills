@@ -55,7 +55,7 @@ Bullet list slide for key points.
 | Slot | Type | Max Chars | Required | Notes |
 |---|---|---|---|---|
 | title | string | ~60 | yes | |
-| bullets | string[] | ~120 each | yes | 3-6 items |
+| bullets | string[] | ~120 each | yes | 3-6 items; max 6 |
 | variant | string | -- | no | |
 
 Variant: "light" (default) or "dark".
@@ -67,9 +67,9 @@ Two-column comparison layout with vertical divider.
 |---|---|---|---|---|
 | title | string | ~60 | yes | |
 | leftTitle | string | ~25 | yes | |
-| leftItems | string[] | ~80 each | yes | |
+| leftItems | string[] | ~80 each | yes | Max 6 items |
 | rightTitle | string | ~25 | yes | |
-| rightItems | string[] | ~80 each | yes | |
+| rightItems | string[] | ~80 each | yes | Max 6 items |
 | variant | string | -- | no | |
 
 Variant: "light" (default) or "dark".
@@ -123,7 +123,7 @@ Three colored cards, each with a title and bullet list.
 | title | string | ~50 | no | |
 | cards | array | -- | yes | Exactly 3 items |
 | cards[].title | string | ~25 | yes | |
-| cards[].bullets | string[] | ~50 each | yes | |
+| cards[].bullets | string[] | ~50 each | yes | Max 5 items; 3 or fewer reads best |
 | cards[].color | string | -- | no | Defaults: secondary, accent, tertiary |
 | variant | string | -- | no | |
 
@@ -212,7 +212,7 @@ Styled data table with colored header row.
 
 Variant: "light" (default) or "dark".
 
-Best practice: 3-6 columns, 4-8 rows.
+Best practice: 3-6 columns, 4-8 rows. Maximum: 8 columns, 12 rows.
 
 ### 17. icon_rows
 Feature rows with colored circle markers for visual distinction.
@@ -235,10 +235,14 @@ End slide with dark background.
 
 | Slot | Type | Max Chars | Required | Notes |
 |---|---|---|---|---|
-| tagline | string | ~50 | no | Empty by default |
-| url | string | -- | no | |
+| tagline | string | ~50 | no | Default: the deck title |
+| url | string | ~80 | no | |
 
 Variant: dark only.
+
+## Limits
+
+The generator treats a character limit as a warning: it still builds the slide, in smaller text. It treats an item count as a rule, and stops if a slide has too many or too few items. It also warns when the text on a slide only fits below 10 pt.
 
 ## Common Fields
 
@@ -252,4 +256,4 @@ All slide types accept these optional fields:
 
 Color fields (`accentColor`, `leftColor`, `rightColor`, card/item `color`) accept:
 - Theme token names: `"accent"`, `"secondary"`, `"tertiary"`, `"warm"`, `"primary"`, `"primaryDark"`, `"muted"`
-- 6-character hex strings: `"2563EB"`, `"0891B2"` (no `#` prefix -- pptxgenjs requirement)
+- 6-character hex strings: `"2563EB"`, `"0891B2"` (no `#` prefix)

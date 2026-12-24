@@ -4,11 +4,11 @@ description: Generates professional presentations from a JSON deck specification
 license: Apache-2.0
 metadata:
   classification: utility
-  version: "1.0.1"
-  updated: 2026-06-10
+  version: "1.1.0"
+  updated: 2026-12-24
   category: communication
   frameworks:
-    - pptxgenjs
+    - office-open-xml
   author: product-on-purpose
 ---
 
@@ -16,14 +16,13 @@ metadata:
 
 # Slideshow Creator
 
-Generate professional presentations (.pptx and .pdf) from a JSON deck specification. Zero design decisions at generation time - Claude selects slide types and fills content slots; all visual properties are pre-decided by the theme.
+Generate professional PowerPoint presentations (.pptx) from a JSON deck specification. Zero design decisions at generation time - Claude selects slide types and fills content slots; all visual properties are pre-decided by the theme.
 
 ## When to Use
 
 - Creating slide decks for stakeholder updates, product reviews, team presentations
 - Generating professional .pptx files from content briefs
 - Producing consistent presentations without manual formatting
-- Exporting presentations to PDF for sharing or archiving
 
 ## When NOT to Use
 
@@ -36,9 +35,9 @@ Generate professional presentations (.pptx and .pdf) from a JSON deck specificat
 **Two-phase architecture:**
 
 1. **Spec phase (Claude)** - Read the content brief, select slide types using decision logic, write a JSON deck specification. Content slots have character limits calibrated to prevent overflow. This is the only phase that costs tokens.
-2. **Generation phase (Local script)** - Run `node scripts/generate-deck.js deck-spec.json` to produce .pptx. Optionally run `node scripts/export-pdf.mjs deck-spec.json` for PDF. Deterministic rendering, zero token cost.
+2. **Generation phase (Local script)** - Run the script that ships with this skill, `scripts/generate-deck.mjs`. It checks the spec and writes the .pptx file. The same spec always gives the same file.
 
-Both outputs come from the same JSON spec, so .pptx and .pdf always match.
+The script needs Node.js 18 or later and nothing else. It installs nothing and does not use the network.
 
 ## 18 Slide Types
 
@@ -96,7 +95,7 @@ Full decision logic with variant strategy: `references/decision-logic.md`
 {
   "title": "Q3 Product Update",
   "author": "Product Team",
-  "footerText": "Internal . Q3 Review",
+  "footerText": "Internal - Q3 Review",
   "slides": [
     { "type": "title_dark", "title": "Q3 Product Update", "subtitle": "October 2026" },
     { "type": "stat", "stat": "94%", "label": "Customer satisfaction score", "accentColor": "secondary" },
@@ -115,14 +114,21 @@ Full schema and workflow: `references/TEMPLATE.md` and `references/platform-rule
 1. **Read the content brief** - Understand topic, audience, length, specific requirements
 2. **Plan the deck** - Select slide types using the decision logic table. Assign dark/light variants for visual rhythm (alternate to avoid monotony).
 3. **Write the JSON deck specification** - Fill content slots, respecting character limits from `references/slide-types.md`
-4. **Run the generation script** - `node scripts/generate-deck.js deck-spec.json`
-5. **Optionally export PDF** - `node scripts/export-pdf.mjs deck-spec.json output.pdf`
-6. **Report the output** - Tell the user where the file(s) are
+4. **Run the generation script** - The script is in this skill's own folder, not in the user's project. Replace `<skill-folder>` with the full path of the folder that holds this SKILL.md:
+
+   ```bash
+   node "<skill-folder>/scripts/generate-deck.mjs" deck-spec.json
+   ```
+
+5. **Fix what the script reports** - It lists every error by slide and field, and writes nothing until they are fixed. A warning means that text is too long or will be very small. Shorten the text or split the slide, then run the script again with `--force` to replace the file.
+6. **Report the output** - Tell the user where the .pptx file is. If they want a PDF, tell them to export it from PowerPoint, Google Slides or LibreOffice.
+
+**If you cannot run the script** (there is no Node.js, or the client cannot run commands), give the user the JSON spec and the command from step 4. Say plainly that no .pptx file was made. Do not write a replacement generator.
 
 ## Output Contract
 
 - **Planning artifact**: JSON deck specification (the file Claude writes)
-- **Final output**: .pptx file (+ optional .pdf), generated locally from the spec
+- **Final output**: .pptx file, generated locally from the spec
 - **Quality gate**: All items in the quality checklist pass
 
 ## Quality Checklist
@@ -135,6 +141,7 @@ Full schema and workflow: `references/TEMPLATE.md` and `references/platform-rule
 - [ ] Speaker notes included for key slides (stats, highlights, transitions)
 - [ ] JSON is valid (no trailing commas, proper quoting, correct nesting)
 - [ ] Color values are valid theme tokens or 6-character hex strings (no `#` prefix)
+- [ ] The script ran without errors, and its warnings were fixed or reported to the user
 
 ## References
 
@@ -144,4 +151,5 @@ Full schema and workflow: `references/TEMPLATE.md` and `references/platform-rule
 | `references/EXAMPLE.md` | Worked example: Q3 Product Update deck (9 slides) |
 | `references/slide-types.md` | All 18 slide types: content slots, character limits, variants |
 | `references/decision-logic.md` | Content pattern → slide type mapping, variant strategy, deck sizing |
-| `references/platform-rules.md` | pptxgenjs requirements, Google Slides compatibility, output format |
+| `references/platform-rules.md` | Script options, theme colors and font, output format, PDF, compatibility |
+| `scripts/generate-deck.mjs` | The generator: reads the JSON spec and writes the .pptx file |
