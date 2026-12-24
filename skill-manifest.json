@@ -1000,7 +1000,7 @@
     {
       "name": "utility-slideshow-creator",
       "description": "Generates professional presentations from a JSON deck specification using 18 slide types with dark/light variants, content-to-layout decision logic, and calibrated character limits. Ships with a default professional theme.",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "group": "utility",
       "phase": null,
       "family": null,

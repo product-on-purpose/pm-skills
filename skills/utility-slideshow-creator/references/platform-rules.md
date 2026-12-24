@@ -1,64 +1,76 @@
 # Platform Rules
 
-pptxgenjs technical requirements and Google Slides compatibility constraints. Violating these rules produces corrupted files or broken rendering.
+How to run the generator, what it produces, and where the result has been checked.
 
-## pptxgenjs Rules (Mandatory)
+## Running the Generator
 
-1. **Never use `#` in hex colors.** Write `"2563EB"`, not `"#2563EB"`. The generation engine handles this internally, but raw pptxgenjs code with `#` causes silent corruption.
+`scripts/generate-deck.mjs` is in the skill's own folder. Call it by its full path, from any folder:
 
-2. **Never encode opacity in hex strings.** Write `{ color: "000000", opacity: 0.12 }`, not `"00000020"`. Eight-character hex with alpha channel is not supported.
+```bash
+node "<skill-folder>/scripts/generate-deck.mjs" deck-spec.json
+```
 
-3. **Never reuse option objects across addShape/addText calls.** pptxgenjs mutates option objects internally. Always create fresh objects for each call.
+| Option | Effect |
+|---|---|
+| `--output <dir>` | Folder for the .pptx file. Default: `output-slideshow-creator/` in the current folder |
+| `--font <name>` | Font for the whole deck. Default: Arial |
+| `--force` | Replace a file that already exists. Without it, the script stops instead |
+| `--check` | Check the spec and write nothing |
 
-4. **Use `bullet: true`** for bullet points. Never use unicode bullet characters like `\u2022` - that creates double bullets.
+| Exit code | Meaning |
+|---|---|
+| 0 | The file was written, or the spec is valid with `--check` |
+| 1 | The spec is not valid. Every problem is listed by slide and field |
+| 2 | Wrong options, an unreadable or existing file, or a folder that cannot be written |
 
-5. **Use `breakLine: true`** between items in text arrays to force line breaks between entries.
-
-6. **Each presentation needs `new pptxgen()`.** Never reuse a presentation instance across files or generation runs.
-
-## Google Slides Compatibility
-
-The default theme deliberately avoids features that degrade in .pptx-to-Google-Slides conversion:
-
-| Feature | Status | Why Avoided |
-|---|---|---|
-| Gradient fills | Avoided | Convert to solid blocks or disappear |
-| Custom fonts (non-Google) | Avoided | Substituted with defaults, breaking layout |
-| Overlapping semi-transparent shapes | Avoided | Transparency renders incorrectly |
-| Embedded charts | Avoided | Convert to static images, lose interactivity |
-| Complex shadow effects | Avoided | Render differently or disappear |
-| SmartArt | Avoided | Converts to ungrouped shapes |
-
-**What works reliably across platforms:**
-- Solid color fills
-- Google Fonts (the default theme uses Lexend Deca)
-- Simple shapes (rectangles, circles, lines)
-- Text boxes with formatting
-- Tables with cell formatting
-- Speaker notes
-
-**Expected after conversion:** Minor 1-2 pixel spacing differences are normal and do not affect readability or layout integrity.
+**Requirements:** Node.js 18 or later. There are no packages to install, and the script does not use the network.
 
 ## Output Format
 
 - **File format:** .pptx (Office Open XML Presentation)
-- **Layout:** LAYOUT_16x9 (10" x 5.625")
-- **Output directory:** `output-slideshow-creator/` by default (gitignored). Override with `--output <dir>`.
-- **Naming:** From `outputFileName` in spec, or slugified `title`, or `deck.pptx`
+- **Slide size:** 16:9, 10 x 5.625 inches
+- **File name:** from `outputFileName` in the spec, or the title in lowercase with hyphens, or `deck.pptx`
+- **Editable:** text, shapes and tables are normal PowerPoint objects, not pictures
 
-## PDF Export (Optional)
+The output folder is a working folder. If the project uses git and the deck should not be committed, add `output-slideshow-creator/` to `.gitignore`.
 
-PDF rendering uses Puppeteer (headless Chromium) with the theme font loaded from Google Fonts. It reads the same JSON spec as the .pptx engine, so both outputs match.
+## Theme
 
-```bash
-node scripts/export-pdf.mjs deck-spec.json output.pdf
-```
+| Token | Hex | Typical use |
+|---|---|---|
+| `primaryDark` | 0F172A | Title and closing backgrounds, headings on light slides |
+| `primary` | 1E293B | Dark slide backgrounds |
+| `accent` | 2563EB | Bullets, markers, highlight boxes |
+| `secondary` | 0891B2 | Stat cards |
+| `tertiary` | 7C3AED | Third card color |
+| `warm` | F97316 | Fourth card color, attention |
+| `muted` | 94A3B8 | Quiet text, "before" values in a comparison |
 
-If no output path is given, the PDF is written alongside the spec file. Puppeteer is an optional dependency - the .pptx generation works without it.
+Text on a colored card is white or near-black, whichever is easier to read on that color.
 
-## Node.js Requirements
+## Color Rules
 
-- **Minimum:** Node.js 18
-- **Dependencies:** pptxgenjs (bundled or installed via npm)
-- **Optional:** Puppeteer (for PDF export only)
-- Run from any directory; output path is relative to CWD
+1. **Never use `#`.** Write `"2563EB"`, not `"#2563EB"`.
+2. **Never add opacity to a hex value.** Eight-character hex such as `"00000020"` is refused.
+
+## Fonts
+
+A .pptx file names its font but does not contain it. If the font is missing on the computer that opens the deck, that program picks another one, and the result can look wrong. Arial is the default because almost every computer has it. Pass `--font` only for a font that everyone who opens the deck has.
+
+## PDF
+
+The skill does not make PDF files. Export the deck from the program that opens it:
+
+- **PowerPoint:** File > Export, or Save As PDF
+- **Google Slides:** File > Download > PDF Document
+- **LibreOffice:** `soffice --headless --convert-to pdf deck.pptx`
+
+## Compatibility
+
+| Program | Status |
+|---|---|
+| PowerPoint for Windows | Checked: all 18 types, both variants, text at the maximum lengths |
+| LibreOffice Impress | Checked: opens and exports to PDF |
+| Google Slides, Keynote | Not checked. The deck uses only features that usually convert well |
+
+Those features are solid color fills, simple shapes, text boxes, tables and speaker notes. The theme has no gradients, transparency, shadows, SmartArt or embedded charts, because these often change when another program opens the file.

@@ -7,7 +7,7 @@ description: "Security policy for pm-skills: what ships, what runs at install, t
 
 pm-skills distributes:
 
-1. **Skills** (`skills/`) - markdown instruction files (`SKILL.md` plus `references/TEMPLATE.md` and `references/EXAMPLE.md`). These are prompts, not executables; an agent reads them and follows them when you invoke a skill.
+1. **Skills** (`skills/`) - markdown instruction files (`SKILL.md` plus `references/TEMPLATE.md` and `references/EXAMPLE.md`). These are prompts, not executables; an agent reads them and follows them when you invoke a skill. One skill, `utility-slideshow-creator`, also ships a small Node script, described below.
 2. **Sub-agent definitions** (`agents/`) - markdown system-prompt files for the 6 sub-agents (pm-critic, pm-skill-auditor, pm-changelog-curator, pm-release-conductor, pm-workflow-orchestrator, pm-skill-router).
 3. **Slash commands** (`commands/`) and **workflows** (`_workflows/`) - markdown that points an agent at a skill or an ordered sequence of skills.
 4. **Hooks** (`hooks/`) - two Claude Code hooks plus a small shared lib, all dependency-free Node. See below; these are the one part of the plugin that can act without an explicit per-invocation request.
@@ -18,11 +18,14 @@ pm-skills distributes:
 
 Installing pm-skills, by any path (the Claude Code plugin marketplace, `npx skills add`, `git clone`, or a release ZIP), does not run any code. Skills, sub-agent definitions, commands, and workflows are inert markdown: an agent only acts on them when you invoke a skill or command, and at that point it is the agent's own tool calls (Read, Write, Edit, and so on, each subject to your client's own permission model), not a script pm-skills shipped.
 
-The one exception, and it is opt-in, is hooks.
+There are two exceptions, and neither runs at install time:
 
-## Hooks Are Opt-In, Disclosed, and Fail Open
+- **Hooks** run small Node scripts during a Claude Code session, as the next section describes.
+- **`utility-slideshow-creator`** ships one Node script, `scripts/generate-deck.mjs`. The agent runs it when you ask for a presentation, as a normal command under your client's permission model. It reads a slide specification and writes one .pptx file. It uses no network and no third-party package.
 
-pm-skills ships two Claude Code hooks (registered in `hooks/hooks.json` against the `PreToolUse` and `SessionStart` events). Both are **inert until you opt in**, via a gitignored, per-project file, `.claude/pm-skills.local.md`:
+## Hooks Are Disclosed, Controllable, and Fail Open
+
+pm-skills ships two Claude Code hooks (registered in `hooks/hooks.json` against the `PreToolUse` and `SessionStart` events). The first is off until you turn it on. The second is on by default and can be turned off. Both are controlled by a gitignored, per-project file, `.claude/pm-skills.local.md`:
 
 - **House-rule guardrails** (`hooks/guardrails.mjs`, `PreToolUse`). Off by default; a `guardrails: true` key in the local config file turns it on. When enabled, it can **deny** a `Write` / `Edit` / `MultiEdit` / `NotebookEdit` / `ExitPlanMode` call that introduces an em-dash or en-dash, and can **warn** (never deny) on an unfilled placeholder or an unsourced numeric metric.
 - **Phase router** (`hooks/phase-router.mjs`, `SessionStart`). On by default, but silent by design: it only ever adds a short contextual note (which product-development phase the repo signals suggest, and which skills apply) and never blocks or modifies anything. Set `phase_router: off` in the same local config file to disable it entirely.
