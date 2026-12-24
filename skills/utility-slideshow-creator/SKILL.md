@@ -120,7 +120,7 @@ Full schema and workflow: `references/TEMPLATE.md` and `references/platform-rule
    node "<skill-folder>/scripts/generate-deck.mjs" deck-spec.json
    ```
 
-5. **Fix what the script reports** - It lists every error by slide and field, and writes nothing until they are fixed. A warning means that text is too long or will be very small. Shorten the text or split the slide, then run the script again with `--force` to replace the file.
+5. **Fix what the script reports** - It lists every error by slide and field, and writes nothing until they are fixed. A warning means that text is too long, will be very small, or will spill out of its box. Shorten the text or split the slide, then run the script again with `--force` to replace the file.
 6. **Report the output** - Tell the user where the .pptx file is. If they want a PDF, tell them to export it from PowerPoint, Google Slides or LibreOffice.
 
 **If you cannot run the script** (there is no Node.js, or the client cannot run commands), give the user the JSON spec and the command from step 4. Say plainly that no .pptx file was made. Do not write a replacement generator.

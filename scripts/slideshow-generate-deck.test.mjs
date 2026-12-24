@@ -81,6 +81,33 @@ test('every slide type builds in every variant at the maximum lengths', () => {
   }
 });
 
+test('text that cannot fit its box is reported, whichever slot holds it', () => {
+  const many = (n) => Array(n).fill('Line').join('\n');
+  const warnings = (slide) => {
+    const found = [];
+    const spec = { title: 'T', slides: [slide] };
+    assert.deepEqual(validate(spec).errors, []);
+    buildDeck(spec, { onWarn: (m) => found.push(m) });
+    return found.join('\n');
+  };
+  // All of these are within the documented character limits, except the footer, which has none.
+  for (const slide of [
+    { type: 'content', title: 'T', body: many(30) },
+    { type: 'bullets', title: 'T', bullets: Array(6).fill(many(6)) },
+    { type: 'quote', quote: many(20) },
+    { type: 'three_card', cards: Array(3).fill({ title: 'T', bullets: Array(5).fill(many(8)) }) },
+    { type: 'four_grid', cards: Array(4).fill({ title: 'T', body: many(20) }) },
+    { type: 'timeline', title: 'T', milestones: [{ label: 'JAN', description: many(16) + '\n'.repeat(10) }] },
+    { type: 'highlight', title: 'T', highlight: many(20) },
+    { type: 'highlight', title: 'T', highlight: 'Short', context: many(30) },
+    { type: 'title_dark', title: many(10) },
+    { type: 'content', title: 'T', body: 'ok', footer: 'Confidential internal '.repeat(20) },
+  ]) assert.match(warnings(slide), /does not fit and will spill/, JSON.stringify(slide).slice(0, 80));
+  assert.equal(warnings({ type: 'content', title: 'T', body: 'This one is fine.' }), '');
+  // The documented maximum lengths fit, so they must not trigger this warning.
+  for (const slide of everySlide()) assert.doesNotMatch(warnings(slide), /spill/, slide.type);
+});
+
 test('every part is declared and every relationship points at a part', () => {
   const files = unzip(buildDeck({ title: 'T', slides: everySlide() }));
   const declared = [...files['[Content_Types].xml'].matchAll(/PartName="\/([^"]+)"/g)].map((m) => m[1]).sort();
@@ -189,6 +216,10 @@ test('the command works from a copied skill folder and another working folder', 
   const script = join(installed, 'scripts', 'generate-deck.mjs');
   writeFileSync(join(work, 'spec.json'), JSON.stringify({ title: 'My deck', slides: [{ type: 'title_dark', title: 'Hello' }] }));
   assert.equal(run(['spec.json', '--check'], work, script).status, 0);
+  writeFileSync(join(work, 'tall.json'), JSON.stringify({ title: 'Tall', slides: [{ type: 'content', title: 'T', body: 'Line\n'.repeat(30) }] }));
+  const tall = run(['tall.json', '--check'], work, script);
+  assert.match(tall.stderr, /will spill out of its box/);
+  assert.match(tall.stdout, /1 warning/);
   assert.ok(!existsSync(join(work, 'output-slideshow-creator')), '--check writes nothing');
   const first = run(['spec.json'], work, script);
   assert.equal(first.status, 0, first.stderr);

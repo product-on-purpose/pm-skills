@@ -231,14 +231,18 @@ function linesFor(s, size, w) {
   return lines;
 }
 
+/** Height in inches that the paragraphs need at this size. */
+function heightOf(paras, w, size, gap = 0) {
+  const lines = paras.reduce((n, p) => n + linesFor(p, size, w), 0);
+  return (lines * size * 1.25 + gap * (paras.length - 1)) / 72;
+}
+
 /** The largest size from max down to min at which all paragraphs fit the box. */
 export function fit(paras, w, h, max, min, { gap = 0, whole = false } = {}) {
   const list_ = Array.isArray(paras) ? paras : [paras];
   for (let size = max; size > min; size -= 1) {
-    const lines = list_.reduce((n, p) => n + linesFor(p, size, w), 0);
-    const height = (lines * size * 1.25 + gap * (list_.length - 1)) / 72;
     const wordsFit = !whole || list_.every((p) => String(p).split(/\s+/).every((x) => (widthOf(x) * size) / 72 <= w));
-    if (height <= h && wordsFit) return size;
+    if (heightOf(list_, w, size, gap) <= h && wordsFit) return size;
   }
   return min;
 }
@@ -253,6 +257,7 @@ class Canvas {
     this.quiet = dark ? THEME.muted : DIVIDER;
     this.hasTitle = false;
     this.smallest = Infinity;
+    this.spills = []; // text that is too tall for its box even at the size it got
   }
 
   xfrm(x, y, w, h, tag = 'a') {
@@ -273,6 +278,7 @@ class Canvas {
     const rows = (Array.isArray(paras) ? paras : [paras]);
     const rpr = (tag) => `<a:${tag} lang="en-US" sz="${o.size * 100}"${o.bold ? ' b="1"' : ''}${o.italic ? ' i="1"' : ''} dirty="0"><a:solidFill><a:srgbClr val="${c}"/></a:solidFill><a:latin typeface="+mn-lt"/></a:${tag}>`;
     const indent = o.bullet ? emu(Math.min(0.3, (o.size * 1.1) / 72)) : 0;
+    if (heightOf(rows, w - (o.bullet ? 0.3 : 0), o.size, o.gap) > h + 0.03) this.spills.push(String(rows[0]));
     const body = rows.map((p, i) => {
       const space = i && o.gap ? `<a:spcBef><a:spcPts val="${o.gap * 100}"/></a:spcBef>` : '<a:spcBef><a:spcPts val="0"/></a:spcBef>';
       const bullet = o.bullet
@@ -303,6 +309,9 @@ class Canvas {
   table(x, y, w, rowH, headers, rows, size) {
     this.id += 1;
     this.smallest = Math.min(this.smallest, size);
+    // A row grows to hold its text, which would push the table off the slide.
+    const tall = [headers, ...rows].flat().find((s) => heightOf([String(s).replace(/\n/g, ' ')], w / headers.length - 0.18, size) > rowH);
+    if (tall !== undefined) this.spills.push(String(tall));
     const colW = Math.floor(emu(w) / headers.length);
     const line = this.dark ? '475569' : BODY_ON_DARK;
     const edge = (t) => `<a:${t} w="6350"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:${t}>`;
@@ -318,7 +327,7 @@ class Canvas {
 // ---------------------------------------------------------------------------
 function opening(c, s) {
   const size = fit(s.title, CW, 1.9, 44, 24);
-  const h = (linesFor(s.title, size, CW) * size * 1.25) / 72;
+  const h = Math.min(1.9, heightOf([s.title], CW, size));
   const top = 2.35 - h / 2;
   c.shape(M, top - 0.25, 0.9, 0.07, THEME.accent);
   c.text(s.title, M, top, CW, h, { size, color: c.fg, bold: true, title: true });
@@ -571,24 +580,27 @@ export function zip(parts) {
   return Buffer.concat([...local, dir, end]);
 }
 
-function slideXml(s, i, spec, onSmall) {
+function slideXml(s, i, spec, onWarn) {
   const t = TYPES[s.type];
   const dark = (t.fixed ? t.variant : s.variant || t.variant) === 'dark';
   const c = new Canvas(dark);
   DRAW[s.type](c, s, spec);
-  if (c.smallest < READABLE) onSmall(`slide ${i + 1} (${s.type}): the text only fits at ${c.smallest} pt; shorten it or split the slide`);
   if (!['title_dark', 'title_light', 'section', 'closing'].includes(s.type)) {
     const foot = s.footer ?? spec.footerText;
     const w = s.type === 'agenda' ? 3.6 : 7.4;
     if (foot) c.text(foot.replace(/\n/g, ' '), M, 5.2, w, 0.22, { size: fit(foot, w, 0.22, 9, 6), color: c.quiet, anchor: 'ctr', small: true });
     c.text(String(s.slideNum ?? i + 1), W - M - 0.9, 5.2, 0.9, 0.22, { size: 9, color: c.quiet, align: 'r', anchor: 'ctr', small: true });
   }
+  const at = `slide ${i + 1} (${s.type})`;
+  if (c.spills.length) {
+    onWarn(`${at}: the text starting "${c.spills[0].split('\n')[0].slice(0, 30)}" does not fit and will spill out of its box; shorten it or split the slide`);
+  } else if (c.smallest < READABLE) onWarn(`${at}: the text only fits at ${c.smallest} pt; shorten it or split the slide`);
   const back = dark ? (['title_dark', 'closing'].includes(s.type) ? THEME.primaryDark : THEME.primary) : LIGHT_BG;
   return `${HEAD}<p:sld ${NS}><p:cSld>${bg(back)}<p:spTree>${GROUP}${c.xml.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
 }
 
-/** Build the .pptx bytes for a valid spec. onSmall gets a message for each slide with very small text. */
-export function buildDeck(spec, { font = DEFAULT_FONT, onSmall = () => {} } = {}) {
+/** Build the .pptx bytes for a valid spec. onWarn gets a message for each slide whose text spills or is very small. */
+export function buildDeck(spec, { font = DEFAULT_FONT, onWarn = () => {} } = {}) {
   const n = spec.slides.length;
   const noted = spec.slides.map((s, i) => (s.notes ? i + 1 : 0)).filter(Boolean);
   const hasNotes = noted.length > 0;
@@ -610,7 +622,7 @@ export function buildDeck(spec, { font = DEFAULT_FONT, onSmall = () => {} } = {}
 
   spec.slides.forEach((s, i) => {
     const k = i + 1;
-    parts.push([`ppt/slides/slide${k}.xml`, slideXml(s, i, spec, onSmall)]);
+    parts.push([`ppt/slides/slide${k}.xml`, slideXml(s, i, spec, onWarn)]);
     parts.push([`ppt/slides/_rels/slide${k}.xml.rels`, rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ...(s.notes ? [['rId2', 'notesSlide', `../notesSlides/notesSlide${k}.xml`]] : [])])]);
     if (s.notes) {
       parts.push([`ppt/notesSlides/notesSlide${k}.xml`, `${HEAD}<p:notes ${NS}>${notesTree(s.notes)}<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`]);
@@ -659,6 +671,8 @@ function main(argv) {
     return [e instanceof SyntaxError ? 1 : 2, `Could not read ${files[0]}: ${e.message}`];
   }
   const { errors, warnings } = validate(spec);
+  // Building before --check returns lets it report text that does not fit.
+  const deck = errors.length ? null : buildDeck(spec, { font: opt.font, onWarn: (m) => warnings.push(m) });
   for (const w of warnings) console.error(`Warning: ${w}`);
   if (errors.length) return [1, `The deck spec has ${errors.length} problem(s):\n${errors.map((e) => `  - ${e}`).join('\n')}`];
   if (opt.check) return [0, `The deck spec is valid: ${spec.slides.length} slides, ${warnings.length} warning(s).`];
@@ -667,7 +681,7 @@ function main(argv) {
   if (existsSync(target) && !opt.force) return [2, `${target} already exists. Pass --force to replace it, or change outputFileName.`];
   try {
     mkdirSync(resolve(opt.output), { recursive: true });
-    writeFileSync(target, buildDeck(spec, { font: opt.font, onSmall: (m) => console.error(`Warning: ${m}`) }));
+    writeFileSync(target, deck);
   } catch (e) {
     return [2, `Could not write ${target}: ${e.message}`];
   }

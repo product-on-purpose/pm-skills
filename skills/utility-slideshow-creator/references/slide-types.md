@@ -242,7 +242,7 @@ Variant: dark only.
 
 ## Limits
 
-The generator treats a character limit as a warning: it still builds the slide, in smaller text. It treats an item count as a rule, and stops if a slide has too many or too few items. It also warns when the text on a slide only fits below 10 pt.
+The generator treats a character limit as a warning: it still builds the slide, in smaller text. It treats an item count as a rule, and stops if a slide has too many or too few items. It also warns when the text on a slide only fits below 10 pt, or does not fit in its box at all. Many line breaks can cause that even when the character count is within the limit.
 
 ## Common Fields
 
