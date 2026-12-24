@@ -20,11 +20,14 @@ pm-skills distributes markdown, not executables:
 
 Installing pm-skills through any path (the Claude Code plugin marketplace, `npx skills add`, `git clone`, or a release ZIP) does not execute any code. Skills, sub-agent definitions, commands, and workflows are inert until an agent invokes them, and at that point every action is the agent's own tool call under your client's own permission model, not a script pm-skills shipped.
 
-The one exception, and it is opt-in, is hooks.
+There are two exceptions, and neither runs at install time:
 
-## Hooks: opt-in, disclosed, fail-open
+- **Hooks** run small Node scripts during a Claude Code session, as the next section describes.
+- **`utility-slideshow-creator`** ships one Node script, `scripts/generate-deck.mjs`. The agent runs it when you ask for a presentation, as a normal command under your client's permission model. It reads a slide specification and writes one .pptx file. It uses no network and no third-party package.
 
-pm-skills ships two Claude Code hooks, both **inert until you opt in** via a gitignored, per-project `.claude/pm-skills.local.md` file:
+## Hooks: disclosed, controllable, fail-open
+
+pm-skills ships two Claude Code hooks. The first is off until you turn it on. The second is on by default and can be turned off. Both are controlled by a gitignored, per-project `.claude/pm-skills.local.md` file:
 
 | Hook | Event | Default | What it can do |
 |---|---|---|---|
