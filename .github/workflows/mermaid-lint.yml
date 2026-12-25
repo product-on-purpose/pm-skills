@@ -6,12 +6,16 @@ on:
     paths:
       - 'skills/utility-mermaid-diagrams/**/*.md'
       - '.mermaidlintrc.json'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/mermaid-lint.yml'
   pull_request:
     branches: [main]
     paths:
       - 'skills/utility-mermaid-diagrams/**/*.md'
       - '.mermaidlintrc.json'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/mermaid-lint.yml'
 
 permissions:
@@ -24,7 +28,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Check that the mermaid-diagrams skill's examples parse
-        uses: jasonworden/mermaid-lint-action@2d000e1499185fc65d0f3cda77fd94b391367beb # v1.5.0
+      - name: Setup Node (pin from .nvmrc)
+        uses: actions/setup-node@v7
         with:
-          files: 'skills/utility-mermaid-diagrams/**/*.md'
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install validator-tooling dependencies (root)
+        run: npm ci
+
+      - name: Check that the mermaid-diagrams skill's examples parse
+        run: npm run lint:mermaid
