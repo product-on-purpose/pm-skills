@@ -1,0 +1,30 @@
+name: Mermaid Lint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'skills/utility-mermaid-diagrams/**/*.md'
+      - '.mermaidlintrc.json'
+      - '.github/workflows/mermaid-lint.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'skills/utility-mermaid-diagrams/**/*.md'
+      - '.mermaidlintrc.json'
+      - '.github/workflows/mermaid-lint.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  mermaid-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check that the mermaid-diagrams skill's examples parse
+        uses: jasonworden/mermaid-lint-action@d4b6c05ef9870ac7666bf537e0d12107731da3a3 # v1.4.0
+        with:
+          files: 'skills/utility-mermaid-diagrams/**/*.md'
