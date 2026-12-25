@@ -4,9 +4,11 @@
   "private": true,
   "description": "Repo validator-tooling dependencies. NOT the documentation site (that lives in site/ as its own package). Provides js-yaml for scripts/check-frontmatter-yaml.mjs (YAML parse-validity in the frontmatter lint) and ajv for scripts/pm-lint.mjs and scripts/check-schema-validity.mjs (JSON Schema 2020-12). Installed at the repo root in CI before the validator steps.",
   "scripts": {
-    "test": "node --test \"scripts/**/*.test.mjs\" \"hooks/**/*.test.mjs\""
+    "test": "node --test \"scripts/**/*.test.mjs\" \"hooks/**/*.test.mjs\"",
+    "lint:mermaid": "mermaid-lint \"skills/utility-mermaid-diagrams/**/*.md\""
   },
   "devDependencies": {
+    "@mermaid-lint/cli": "^0.86.2",
     "ajv": "^8.20.0",
     "js-yaml": "^4.3.2"
   }

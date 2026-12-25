@@ -496,22 +496,22 @@ Treemaps show hierarchical data as nested rectangles sized by value. They reveal
 ```mermaid
 %%{init: {"treemap": {"padding": 4}} }%%
 treemap-beta
-    root["Support Tickets . March 2026"]
-        ["Payments (312)"]
-            ["Failed transactions (142)"]
-            ["Refund requests (98)"]
-            ["Invoice issues (72)"]
-        ["User Management (245)"]
-            ["Login problems (120)"]
-            ["Permission errors (85)"]
-            ["Account deletion (40)"]
-        ["Integrations (189)"]
-            ["API errors (95)"]
-            ["Webhook failures (54)"]
-            ["OAuth setup (40)"]
-        ["Reporting (87)"]
-            ["Export failures (52)"]
-            ["Dashboard bugs (35)"]
+    "Support Tickets . March 2026"
+        "Payments (312)"
+            "Failed transactions": 142
+            "Refund requests": 98
+            "Invoice issues": 72
+        "User Management (245)"
+            "Login problems": 120
+            "Permission errors": 85
+            "Account deletion": 40
+        "Integrations (189)"
+            "API errors": 95
+            "Webhook failures": 54
+            "OAuth setup": 40
+        "Reporting (87)"
+            "Export failures": 52
+            "Dashboard bugs": 35
 ```
 
 **When to use the alternative instead:** Use a Pie chart when data is flat (single level, no hierarchy) and has fewer than 7 categories.
