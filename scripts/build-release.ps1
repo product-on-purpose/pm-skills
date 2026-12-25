@@ -34,6 +34,7 @@ $toCopy = @(
   "library",
   ".claude-plugin",
   ".codex-plugin",
+  "assets",
   "library.json",
   "package.json","package-lock.json",
   ".claude/pm-skills-for-claude.md",

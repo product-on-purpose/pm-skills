@@ -45,6 +45,7 @@ if command -v rsync >/dev/null 2>&1; then
     "$ROOT/scripts" \
     "$ROOT/.claude-plugin" \
     "$ROOT/.codex-plugin" \
+    "$ROOT/assets" \
     "$ROOT/library.json" \
     "$ROOT/package.json" \
     "$ROOT/package-lock.json" \
@@ -63,6 +64,7 @@ else
     "$ROOT/scripts" \
     "$ROOT/.claude-plugin" \
     "$ROOT/.codex-plugin" \
+    "$ROOT/assets" \
     "$ROOT/library.json" \
     "$ROOT/package.json" \
     "$ROOT/package-lock.json" \
