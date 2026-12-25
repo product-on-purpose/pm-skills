@@ -25,6 +25,6 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Check that the mermaid-diagrams skill's examples parse
-        uses: jasonworden/mermaid-lint-action@d4b6c05ef9870ac7666bf537e0d12107731da3a3 # v1.4.0
+        uses: jasonworden/mermaid-lint-action@2d000e1499185fc65d0f3cda77fd94b391367beb # v1.5.0
         with:
           files: 'skills/utility-mermaid-diagrams/**/*.md'
