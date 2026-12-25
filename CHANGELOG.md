@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `library.json` no longer declares an agent-skills-toolkit quality tier, and it now names Standard 0.18. The plugin passes the agent-skills-toolkit core rules. A new `askit.config.json` keeps one core rule blocking: U4, which requires a component's name to equal its folder name. Skills behave the same.
+
 ### Fixed
 
 - `utility-slideshow-creator` 1.1.0 can now make a presentation. Since v2.9.1 the skill told the agent to run a PowerPoint generator that was never published. The skill now ships it as `scripts/generate-deck.mjs`: a Node.js 18+ script that installs nothing, uses no network, checks the deck spec, and writes a .pptx file with all 18 slide types. The PDF script the skill also named never existed, so those instructions are gone; export a PDF from PowerPoint, Google Slides or LibreOffice.
