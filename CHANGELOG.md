@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Note on historical paths:** entries before v2.19.0 occasionally reference internal planning documents (for example `docs/internal/release-plans/...`). Those references are preserved as written for historical accuracy. From v2.19.0 onward, CHANGELOG entries reference public paths only.
 
+## [2.37.0](https://github.com/product-on-purpose/pm-skills/compare/v2.36.0...v2.37.0) (2026-12-26)
+
+
+### Added
+
+* **utility-slideshow-creator:** ship the PowerPoint generator, and correct the privacy policy ([#380](https://github.com/product-on-purpose/pm-skills/issues/380)) ([550a1cf](https://github.com/product-on-purpose/pm-skills/commit/550a1cf6d7efb4f1df9a65c1b8f961e4e7ebf48d))
+
+
+### Fixed
+
+* **codex:** add the manifest icons and shorten the short description ([#379](https://github.com/product-on-purpose/pm-skills/issues/379)) ([121b978](https://github.com/product-on-purpose/pm-skills/commit/121b978af6648055febef6d3f6d39588b1e41424))
+
 ## [Unreleased]
 
 ### Fixed
