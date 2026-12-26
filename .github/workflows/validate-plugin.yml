@@ -128,8 +128,8 @@ jobs:
             exit 1
           fi
 
-          # library.json declares the Standard edition and tier (since v2.35.0); a ZIP
-          # install without it reports the version but not the conformance claim.
+          # library.json declares the Standard edition (since v2.35.0); a ZIP
+          # install without it reports the version but not the edition it follows.
           if [[ ! -f "$STAGE/library.json" ]]; then
             echo "::error::Missing staged library.json"
             exit 1
