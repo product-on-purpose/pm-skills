@@ -101,7 +101,7 @@ pm-skills/
 #### Access Methods
 
 1. **Git Clone** - Full access to all files
-2. **ZIP Download** - Upload to Claude.ai, Claude Desktop, etc.
+2. **Plugin Marketplace or ZIP** - Install in Claude.ai, Claude Desktop, and Codex
 3. **Slash Commands** - Direct invocation in Claude Code (`deliver-prd`)
 4. **AGENTS.md Discovery** - Auto-discovery in Copilot, Cursor, Windsurf
 
@@ -180,11 +180,11 @@ Use this matrix to choose between the file-based skill library and the MCP serve
 | Scenario | Recommended | Reason |
 |----------|-------------|--------|
 | **Using Claude Code CLI** | PM-Skills | Native slash commands (`deliver-prd`) |
-| **Using Claude Desktop** | PM-Skills MCP | MCP provides seamless tool access |
+| **Using Claude Desktop** | PM-Skills | Installs as a plugin with the full current catalog |
 | **Using Cursor** | Either | Both work; MCP for less file clutter |
 | **Want to customize skills** | PM-Skills | Fork and modify skill files |
 | **Zero-config preference** | PM-Skills MCP | `npx pm-skills-mcp` and done |
-| **Uploading to Claude.ai** | PM-Skills | ZIP upload to Projects |
+| **Using Claude.ai** | PM-Skills | Installs as a plugin |
 | **Using GitHub Copilot** | PM-Skills | AGENTS.md auto-discovery |
 | **Building automation** | PM-Skills MCP | Programmatic tool invocation |
 | **Contributing new skills** | PM-Skills | Submit PRs to skill library |
@@ -215,7 +215,7 @@ Use this matrix to choose between the file-based skill library and the MCP serve
 
 ### File-Based Approach
 
-Use pm-skills directly via git clone or ZIP upload.
+Use pm-skills directly via a plugin install or git clone.
 
 ```
 Your Workspace

@@ -9,11 +9,11 @@ pm-skills supports two parallel install paths for Claude Code, plus a third path
 Run inside Claude Code:
 
 ```
-/plugin marketplace add product-on-purpose/pm-skills
-/plugin install pm-skills@pm-skills-marketplace
+/plugin marketplace add product-on-purpose/agent-plugins
+/plugin install pm-skills@product-on-purpose
 ```
 
-Reads `.claude-plugin/marketplace.json` and `.claude-plugin/plugin.json` from this repo. Skills + commands flow into `~/.claude/plugins/repos/pm-skills/` and resolve from any directory. Auto-update on `git pull` (directory-source) or on release tag (GitHub-source).
+The `product-on-purpose/agent-plugins` marketplace pins pm-skills to an exact release commit. Skills and commands resolve from any directory after install. The older `pm-skills-marketplace` install keeps working.
 
 For a local working tree (forkers, contributors):
 

@@ -12,6 +12,17 @@ description: "First-steps guide for new pm-skills users: install paths, your fir
 
 All 68 skills become available immediately, no clone required. Invoke any skill by name, like `/pm-skills:deliver-prd "Feature description"`. Already installed via the old `pm-skills-marketplace`? It keeps working, no action needed - see [Setup by Platform](platforms.md) to move to the new home.
 
+**Codex**
+
+```bash
+codex plugin marketplace add product-on-purpose/agent-plugins
+codex plugin add pm-skills@product-on-purpose
+```
+
+**Claude.ai and Claude Desktop**
+
+Add the `product-on-purpose/agent-plugins` marketplace on [claude.ai/customize/plugins](https://claude.ai/customize/plugins). See [Method 3](#method-3-claudeai--claude-desktop) for the steps.
+
 **Cross-agent (Cursor, GitHub Copilot, Cline, and others)**
 
 ```bash
@@ -330,53 +341,37 @@ git submodule update --remote .pm-skills
 
 ### For Non-Technical Users
 
-1. **Download the skills:**
-   - Go to the [Releases page](https://github.com/product-on-purpose/pm-skills/releases)
-   - Download the latest `pm-skills-vX.X.X.zip` file
+1. **Open the plugins page:**
+   - On the web, go to [claude.ai/customize/plugins](https://claude.ai/customize/plugins)
+   - In Claude Desktop, open **Plugins** from the sidebar, or **Customize > Plugins**
 
-2. **Upload to Claude:**
-   - Open Claude.ai or Claude Desktop
-   - Go to **Settings** (gear icon)
-   - Find **Projects** or **Capabilities**
-   - Click **Add files** or **Upload**
-   - Select the ZIP file you downloaded
+2. **Add the marketplace:**
+   - Select **Add > Add marketplace**
+   - Enter `product-on-purpose/agent-plugins`
+   - Find **pm-skills** in the list and add it
 
 3. **Use the skills:**
-   - In any conversation, type: "Use the prd skill to create a PRD for [your feature]"
-   - Claude will read the skill files and follow them
+   - In any conversation, type: "Use the deliver-prd skill to create a PRD for [your feature]"
+
+If the skills do not run, check that code execution is on under **Settings > Capabilities**.
 
 ### For Technical Users
 
-#### Setup Options
+#### Upload a ZIP instead
 
-**Option A: Project Knowledge**
+Download `pm-skills-vX.X.X.zip` from the [Releases page](https://github.com/product-on-purpose/pm-skills/releases), then select **Add > Upload plugin** on the same page. An uploaded copy does not update itself.
 
-1. Create a new Project in Claude
-2. Upload skill files to Project Knowledge
-3. Skills persist across conversations in that project
+#### If your account cannot add plugins
 
-**Option B: Conversation Upload**
+Upload one skill's files to a Project, then ask Claude to follow them:
 
-1. Upload individual skill files at conversation start
-2. Reference them: "Using the uploaded prd skill..."
-
-#### Structuring Uploads
-
-For best results, upload:
 - The specific `SKILL.md` you need
 - Its `references/TEMPLATE.md`
 - Its `references/EXAMPLE.md`
 
-Or upload the entire `skills/` directory if your use case varies.
+Claude reads these as reference documents, so name the skill you want each time.
 
-#### Usage
-
-```
-You: "I've uploaded the prd skill. Please use it to create a PRD
-      for a feature that adds collaborative editing to our docs app."
-
-Claude: *Reads the skill files and produces a structured PRD*
-```
+See [Setup by Platform](platforms.md#claudeai--claude-desktop) for what works in chat and what does not.
 
 ---
 
@@ -524,7 +519,7 @@ flowchart TD
     A -- No --> B{"Using Copilot,\nCursor, or Windsurf?"}
     B -- Yes --> M2["Method 2\nGit Clone"]
     B -- No --> C{"Using Claude.ai\nor Claude Desktop?"}
-    C -- Yes --> M3["Method 3\nZIP Upload"]
+    C -- Yes --> M3["Method 3\nPlugin Install"]
     C -- No --> D{"Quick, one-time use?"}
     D -- Yes --> M4["Method 4\nCopy-Paste"]
     D -- No --> M5["Method 5\nopenskills CLI"]
@@ -532,12 +527,12 @@ flowchart TD
 
 ### Comparison Matrix
 
-| Feature | Claude Code | Git Clone | Claude Upload | Copy-Paste | openskills |
+| Feature | Claude Code | Git Clone | Claude.ai / Desktop | Copy-Paste | openskills |
 |---------|-------------|-----------|---------------|------------|------------|
 | Setup time | None | 1 min | 2 min | None | 5 min |
-| Slash commands | Yes | No | No | No | Varies |
-| Auto-updates | Yes | Manual | Manual | N/A | Yes |
-| Works offline | Yes | Yes | Yes | Yes | Yes |
+| Slash commands | Yes | No | Load as skills | No | Varies |
+| Auto-updates | Yes | Manual | Optional with the marketplace | N/A | Yes |
+| Works offline | Yes | Yes | No | Yes | Yes |
 | Any AI platform | No | Most | Claude only | Yes | Most |
 | Skill chaining | Easy | Easy | Medium | Hard | Easy |
 
@@ -661,7 +656,7 @@ See `_workflows/` directory for detailed workflow documentation.
 **Solutions:**
 - Ensure `AGENTS.md` is visible to the AI
 - Try explicit paths: "Read `skills/deliver-prd/SKILL.md`"
-- Upload files directly in Claude.ai/Desktop
+- In Claude.ai or Claude Desktop, check that pm-skills is on the plugins page and that code execution is on
 - Check that you're in the correct directory
 
 ### "The output doesn't match the template"
@@ -687,7 +682,7 @@ See `_workflows/` directory for detailed workflow documentation.
 **Cause:** Platform doesn't support them or commands aren't discovered.
 
 **Solutions:**
-- Verify you're using Claude Code (not Claude.ai)
+- Verify you're using Claude Code. In Claude.ai chat, commands load as skills, so ask for them by name
 - Check `commands/` directory exists
 - Use natural language: "Use the prd skill..." instead
 
@@ -739,7 +734,8 @@ Have ideas for new skills or improvements?
 |----------|---------------|
 | Claude Code | `/skill-name "context"` |
 | Copilot/Cursor | "Use the skill-name skill to..." |
-| Claude.ai | Upload ZIP, then "Use the skill-name skill to..." |
+| Claude.ai | Add the plugin, then "Use the skill-name skill to..." |
+| Codex | Type `$` and pick `pm-skills:skill-name` |
 | ChatGPT/Other | Copy-paste SKILL.md, then "Create a..." |
 
 ### Most-Used Skills

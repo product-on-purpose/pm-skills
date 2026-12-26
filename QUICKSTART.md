@@ -32,9 +32,22 @@ The CLI's `--skill` flag installs individual skills instead of the whole library
 
 ### Claude.ai / Claude Desktop
 
-1. Go to **Settings > Capabilities** (Desktop) or **Project Settings > Add Files** (Claude.ai)
-2. Upload the latest release ZIP (`pm-skills-vX.X.X.zip`) from [Releases](https://github.com/product-on-purpose/pm-skills/releases)
-3. Skills are now available in your conversations
+1. Open [claude.ai/customize/plugins](https://claude.ai/customize/plugins), or **Plugins** in the Claude Desktop sidebar
+2. Select **Add > Add marketplace** and enter `product-on-purpose/agent-plugins`
+3. Add **pm-skills** from the list
+
+You can also upload the release ZIP (`pm-skills-vX.X.X.zip`) from [Releases](https://github.com/product-on-purpose/pm-skills/releases) with **Add > Upload plugin**. Skills need code execution turned on in Claude's settings.
+
+### Codex
+
+```bash
+codex plugin marketplace add product-on-purpose/agent-plugins
+codex plugin add pm-skills@product-on-purpose
+```
+
+### ChatGPT
+
+Paste a `SKILL.md` into the chat and ask ChatGPT to follow it. Some accounts can also import a plugin ZIP, which we have not tested; see [Setup by Platform](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/).
 
 ### Clone or download (everything included)
 
@@ -51,7 +64,8 @@ More detail: see the [full getting-started guide](https://product-on-purpose.git
 Confirm the install landed before you start building:
 
 - **Claude Code**: run `/plugin list` to confirm `pm-skills` is installed, then invoke `/pm-skills:deliver-prd "test feature"` and expect a complete PRD artifact back.
-- **Claude.ai / Claude Desktop**: ask "Use the prd skill to create requirements for a test feature" and expect a complete PRD artifact back.
+- **Claude.ai / Claude Desktop**: ask "Use the deliver-prd skill to create requirements for a test feature" and expect a complete PRD artifact back.
+- **Codex**: run `codex plugin list` to confirm `pm-skills` is installed, then start a new session and ask it to use `pm-skills:deliver-prd`.
 - **Other AI agents** (Cursor, Windsurf, Copilot, Gemini CLI, and similar): ask "Use the hypothesis skill to test my assumption about checkout abandonment" and expect a structured hypothesis artifact back.
 
 If you get a generic response instead of a structured artifact, the agent has not discovered the skill; see [Setup by Platform](https://product-on-purpose.github.io/pm-skills/getting-started/platforms/) for troubleshooting.
