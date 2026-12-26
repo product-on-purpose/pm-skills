@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `library.json` no longer declares an agent-skills-toolkit quality tier, and it now names Standard 0.18. The plugin passes the agent-skills-toolkit core rules. A new `askit.config.json` keeps one core rule blocking: U4, which requires a component's name to equal its folder name. Skills behave the same.
+- `library.json` no longer declares an agent-skills-toolkit quality tier, and it now names Standard 0.18. The plugin passes the agent-skills-toolkit core rules. A new `askit.config.json` keeps the core rule U4 as an error, where the default is a warning: a skill's `name` must equal its folder name. Skills behave the same.
 
 ### Fixed
 
