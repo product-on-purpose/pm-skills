@@ -1,0 +1,6 @@
+{
+  "profile": "plain-plugin",
+  "rules": {
+    "U4": "error"
+  }
+}

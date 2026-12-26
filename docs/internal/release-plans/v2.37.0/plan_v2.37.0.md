@@ -3,13 +3,24 @@
 **Status:** **STUB, seeded 2026-12-08** when v2.36.0 was scoped. Nothing is scoped and nothing is ruled. This file holds the carries that the v2.36.0 scope ruling moved out.
 **Owner:** Maintainers.
 **Type:** Unknown.
-**Previous:** v2.36.0, in build (plan at [`../v2.36.0/plan_v2.36.0.md`](../v2.36.0/plan_v2.36.0.md)).
+**Previous:** v2.36.1 SHIPPED 2026-12-25, a patch cut from v2.36.0 on its own branch (plan at [`../v2.36.1/plan_v2.36.1.md`](../v2.36.1/plan_v2.36.1.md)).
 
 ---
 
 ## Sequencing note, read before scoping
 
 The R1 re-test below predates the measurement hold. The best-in-class ruling of 2026-11-17 keeps the measurement plans on hold and runs a discovery sprint instead, with builds kept out of the repo until the sprint decides. Re-check that ruling before scheduling R1.
+
+## M. Merged to `main` and not released yet
+
+v2.36.1 was built from v2.36.0 plus only the tier removal, so these wait for this release.
+
+| # | Item | Notes |
+|---|---|---|
+| M1 | PowerPoint generator for `utility-slideshow-creator` ([#380](https://github.com/product-on-purpose/pm-skills/pull/380)) | In the changelog under `[Unreleased]` |
+| M2 | Codex manifest icons and a shorter short description ([#379](https://github.com/product-on-purpose/pm-skills/pull/379)) | It has no changelog entry yet. Add one before the release |
+| M3 | Put `askit.config.json` in the release ZIP | `build-release.sh` and `build-release.ps1` list root files by name. Only agent-skills-toolkit reads this file, so a missing copy affects no user of the plugin |
+| M4 | Move `.release-please-manifest.json` from 2.36.0 to the new version after the tag | It skipped 2.36.1 on purpose. See the v2.36.1 plan |
 
 ## R. The re-test queued by the v2.35.0 follow-up pilot
 

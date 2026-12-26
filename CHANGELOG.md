@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The privacy policy said the plugin works "entirely offline" and does not execute code. It now lists the scripts that run on your computer, the files that skills may save, the skills that may use the network, and other companies' tools that handle your data. The project itself still collects nothing.
 - `SECURITY.md` and the Provenance page said both Claude Code hooks are inert until you opt in. The phase router is on by default, as the same pages' hook lists already stated. Both pages now say so, and describe the slideshow script.
 
+## [2.36.1] - 2026-12-25
+
+**The quality tier is removed.** This patch release is v2.36.0 with the plugin's agent-skills-toolkit quality tier taken out. Skills behave the same.
+
+### Changed
+
+- `library.json` no longer declares an agent-skills-toolkit quality tier, and it now names Standard 0.18. The plugin passes the agent-skills-toolkit core rules. A new `askit.config.json` keeps the core rule U4 as an error, where the default is a warning: a skill's `name` must equal its folder name. Skills behave the same.
+
 ## [2.36.0] - 2026-12-09
 
 **Community contributions, release ZIP links that work, and output contracts a machine can check.** The three releases before this one were inward-facing, so this one was scoped to face outward. Three outside contributors land work: an optional path in `discover-competitive-analysis` for pricing pages that render with JavaScript, and the two `deliver-prd` samples that show its conditional AI sections in use. Anyone who installs from the release ZIP now gets links that open the published docs site, where earlier ZIPs carried links into a folder the archive does not contain. Three skills (`deliver-prd` 3.2.0, `foundation-okr-writer` 1.2.0 and `measure-experiment-design` 2.2.0) ship a JSON Schema for their output, and a new `scripts/pm-lint.mjs` checks a saved artifact against it. Adopting the schemas is opt-in, and no skill's prose contract changed. Five skills bumped: four minor and one patch. Samples: 205 across 63 skills. Catalog unchanged: 68 skills (30 phase + 11 foundation + 12 utility + 15 tool), 6 sub-agents. Additive MINOR.
