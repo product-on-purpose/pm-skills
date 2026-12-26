@@ -9,15 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- `library.json` no longer declares an agent-skills-toolkit quality tier, and it now names Standard 0.18. The plugin passes the agent-skills-toolkit core rules. A new `askit.config.json` keeps the core rule U4 as an error, where the default is a warning: a skill's `name` must equal its folder name. Skills behave the same.
-
 ### Fixed
 
 - `utility-slideshow-creator` 1.1.0 can now make a presentation. Since v2.9.1 the skill told the agent to run a PowerPoint generator that was never published. The skill now ships it as `scripts/generate-deck.mjs`: a Node.js 18+ script that installs nothing, uses no network, checks the deck spec, and writes a .pptx file with all 18 slide types. The PDF script the skill also named never existed, so those instructions are gone; export a PDF from PowerPoint, Google Slides or LibreOffice.
 - The privacy policy said the plugin works "entirely offline" and does not execute code. It now lists the scripts that run on your computer, the files that skills may save, the skills that may use the network, and other companies' tools that handle your data. The project itself still collects nothing.
 - `SECURITY.md` and the Provenance page said both Claude Code hooks are inert until you opt in. The phase router is on by default, as the same pages' hook lists already stated. Both pages now say so, and describe the slideshow script.
+
+## [2.36.1] - 2026-12-25
+
+**The quality tier is removed.** This patch release is v2.36.0 with the plugin's agent-skills-toolkit quality tier taken out. Skills behave the same.
+
+### Changed
+
+- `library.json` no longer declares an agent-skills-toolkit quality tier, and it now names Standard 0.18. The plugin passes the agent-skills-toolkit core rules. A new `askit.config.json` keeps the core rule U4 as an error, where the default is a warning: a skill's `name` must equal its folder name. Skills behave the same.
 
 ## [2.36.0] - 2026-12-09
 
