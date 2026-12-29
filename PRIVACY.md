@@ -35,7 +35,7 @@ A few skills ask your agent to look something up or contact another service. The
 
 | Skill | What it may contact |
 |---|---|
-| `discover-competitive-analysis` | Websites about the competitors and products you name. It can use a scraping service such as Firecrawl if you have one set up |
+| `discover-competitive-analysis` | Websites about the competitors and products you name. It can use a scraping service such as Firecrawl or Apify if you have one set up |
 | `discover-market-sizing` | Websites with market data |
 | `utility-update-pm-skills` | GitHub, to check for a new release and download it |
 | `utility-mermaid-diagrams` | It suggests testing a diagram on a website, mermaid.live. You can use a local viewer instead |

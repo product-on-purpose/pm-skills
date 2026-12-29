@@ -201,6 +201,7 @@ status: draft
 | Pricing | [Source] | High/Medium/Low |
 | Market size | [Source] | High/Medium/Low |
 | Strategy inference | [Source] | High/Medium/Low |
+| Customer sentiment | [Review site, date range, number of reviews read] | High/Medium/Low |
 
 ## Next Steps
 

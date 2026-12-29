@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `discover-competitive-analysis` 2.4.0: step 2 (Gather Intelligence) adds an optional path for review sites that refuse a plain page fetch. It uses a tool that returns review rows, such as an Apify Actor for Capterra, and falls back to reviews the user pastes or exports. A blocked review page is recorded as unread, and the template gains the Customer sentiment source row that the example already shows.
+
 ### Fixed
 
 - `utility-slideshow-creator` 1.1.0 can now make a presentation. Since v2.9.1 the skill told the agent to run a PowerPoint generator that was never published. The skill now ships it as `scripts/generate-deck.mjs`: a Node.js 18+ script that installs nothing, uses no network, checks the deck spec, and writes a .pptx file with all 18 slide types. The PDF script the skill also named never existed, so those instructions are gone; export a PDF from PowerPoint, Google Slides or LibreOffice.
