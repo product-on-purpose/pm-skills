@@ -70,7 +70,7 @@ This doc presents **4 option families** (splitting strategy, tagging taxonomy, a
 graph LR
     A[pm-skills today<br/>38 skills, PM-branded]
     A --> B[Tag audience in frontmatter]
-    B --> C[Release-tag-driven script<br/>extracts audience=general|cross]
+    B --> C["Release-tag-driven script<br/>extracts audience=general|cross"]
     C --> D[business-skills sibling repo<br/>7-9 skills, business branding]
 
     A --> E[pm-skills unchanged<br/>still canonical]

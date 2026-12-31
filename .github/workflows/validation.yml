@@ -97,6 +97,14 @@ jobs:
         # Cross-platform Node; runs on both OS legs.
         run: node scripts/check-emdash-scars.mjs
 
+      - name: Check that the mermaid-diagrams skill's examples parse (enforcing)
+        # Parses every Mermaid block under skills/utility-mermaid-diagrams with
+        # mermaid-lint (root devDependency, installed by `npm ci` above), so an
+        # example that stops rendering fails here. .mermaidlintrc.json leaves out
+        # syntax-guide.md, whose "BROKEN" examples fail on purpose.
+        # Cross-platform Node; runs on both OS legs.
+        run: npm run lint:mermaid
+
       - name: Validate commands (bash)
         if: matrix.os == 'ubuntu-latest'
         run: bash scripts/validate-commands.sh

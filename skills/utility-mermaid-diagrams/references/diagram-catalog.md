@@ -468,18 +468,18 @@ timeline
 timeline
     title Incident Response: Payment Outage (March 15)
     section Detection
-        09:00 : Monitoring alert triggered
+        09.00 : Monitoring alert triggered
                : PagerDuty pages on-call engineer
-        09:05 : Confirmed: payment API returning 503s
+        09.05 : Confirmed: payment API returning 503s
     section Response
-        09:10 : Incident channel opened
+        09.10 : Incident channel opened
                : Engineering lead joins
-        09:25 : Root cause identified: database connection pool exhausted
-        09:35 : Hotfix deployed to staging
+        09.25 : Root cause identified: database connection pool exhausted
+        09.35 : Hotfix deployed to staging
     section Recovery
-        09:50 : Hotfix deployed to production
-        10:05 : Payment success rate back to 99.9%
-        10:30 : All-clear communicated to support team
+        09.50 : Hotfix deployed to production
+        10.05 : Payment success rate back to 99.9%
+        10.30 : All-clear communicated to support team
     section Follow-up
         March 16 : Postmortem drafted
         March 18 : Action items assigned in sprint
@@ -1091,17 +1091,17 @@ Free Plan Active,Still on Free,4300
 
 ```mermaid
 treemap-beta
-    Root
-        Platform
-            API Errors 450
-            Auth Failures 120
-            Timeout Issues 80
-        Frontend
-            Rendering Bugs 200
-            Form Validation 90
-        Mobile
-            Crash Reports 310
-            UI Glitches 60
+    "Root"
+        "Platform"
+            "API Errors": 450
+            "Auth Failures": 120
+            "Timeout Issues": 80
+        "Frontend"
+            "Rendering Bugs": 200
+            "Form Validation": 90
+        "Mobile"
+            "Crash Reports": 310
+            "UI Glitches": 60
 ```
 
 **Key Elements:**
@@ -1119,23 +1119,23 @@ treemap-beta
 
 ```mermaid
 treemap-beta
-    Support Tickets
-        Billing
-            Payment Failed 245
-            Refund Request 180
-            Invoice Question 95
-        Product
-            Feature Request 320
-            Bug Report 275
-            How-To Question 150
-        Account
-            Login Issues 190
-            Permission Errors 85
-            Profile Updates 40
-        Integrations
-            API Errors 110
-            Webhook Failures 70
-            OAuth Issues 55
+    "Support Tickets"
+        "Billing"
+            "Payment Failed": 245
+            "Refund Request": 180
+            "Invoice Question": 95
+        "Product"
+            "Feature Request": 320
+            "Bug Report": 275
+            "How-To Question": 150
+        "Account"
+            "Login Issues": 190
+            "Permission Errors": 85
+            "Profile Updates": 40
+        "Integrations"
+            "API Errors": 110
+            "Webhook Failures": 70
+            "OAuth Issues": 55
 ```
 
 **Common Pitfalls:**
@@ -1192,7 +1192,7 @@ xychart-beta
 
 ```mermaid
 xychart-beta
-    title Feature Adoption: First 8 Weeks Post-Launch
+    title "Feature Adoption: First 8 Weeks Post-Launch"
     x-axis ["Wk 1", "Wk 2", "Wk 3", "Wk 4", "Wk 5", "Wk 6", "Wk 7", "Wk 8"]
     y-axis "Active Users" 0 --> 5000
     bar [200, 800, 1500, 2200, 2800, 3400, 3900, 4200]
