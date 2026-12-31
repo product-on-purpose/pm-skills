@@ -8,7 +8,7 @@
     "lint:mermaid": "mermaid-lint \"skills/utility-mermaid-diagrams/**/*.md\""
   },
   "devDependencies": {
-    "@mermaid-lint/cli": "^0.88.0",
+    "@mermaid-lint/cli": "^0.89.0",
     "ajv": "^8.20.0",
     "js-yaml": "^4.3.2"
   }
